@@ -92,6 +92,7 @@ class AuthQueries:
                     )
                 connection.commit()
                 return verified
+        
 
 
     
