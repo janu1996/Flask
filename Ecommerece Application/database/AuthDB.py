@@ -5,7 +5,7 @@ def getUserByEmail(email:str,data:bool=False):
     try:
         db_config=DatabaseConnection()
         cursor = db_config.cursor(dictionary=True)
-        get_user_by_email ="""select * from user where
+        get_user_by_email = """select * from users where
         email = %s;"""
         cursor.execute(get_user_by_email,(email,))
         user = cursor.fetchone()
@@ -14,7 +14,7 @@ def getUserByEmail(email:str,data:bool=False):
         if user:
             if data==True:
                 return True,user
-            else:
-                return False,"Email Not Found!"
+        else:
+            return False,"Email Not Found"
     except Exception as e:
-        return False,f"Something Wrong in AuthDB.py!Please Verify...."
+        return False,f"Something Wrong in authdb.py: {e}"

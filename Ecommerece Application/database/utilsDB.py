@@ -11,7 +11,7 @@ class AuthQueries:
                 cursor.execute(
                     """
                     INSERT INTO USERS(USERNAME,EMAIL,
-                    PHONE,HASH_PASSWORD,ROLE,IS_VERIFIED)
+                    PHONE,HASHPASSWORD,ROLE,IS_VERIFIED)
                     VALUES(%s,%s,%s,%s,"USER",FALSE)
                     """,(name,email,phone,password_hash),                    
                 )
@@ -21,7 +21,8 @@ class AuthQueries:
     @staticmethod
     def getUserData(email):
         with DatabaseConnection() as connection:
-            with connection.cursor(dictionary=True) as cursor:
+            with connection.cursor(dictionary=True,
+                                   buffered=True) as cursor:
                 cursor.execute(
                     """SELECT USERID AS userid,
                     USERNAME as username,EMAIL as email,
@@ -32,7 +33,7 @@ class AuthQueries:
                     FROM USERS
                     WHERE EMAIL = %s""",(email,),
                 )
-            return cursor.fetchone()
+                return cursor.fetchone()
     @staticmethod
     def saveVerificationCode(user_id,code_hash):
         with DatabaseConnection() as connection:
@@ -44,7 +45,7 @@ class AuthQueries:
                     """UPDATE USERS SET OTP_HASH=%s,
                     OTP_EXPIRES_AT=UTC_TIMESTAMP() + 
                     INTERVAL 10 MINUTE,
-                    OTP_ATTEMPTS=0 WHERE USER_ID=%s
+                    OTP_ATTEMPTS=0 WHERE USERID=%s
                     AND ROLE ='USER' AND IS_ACTIVE=TRUE
                     AND IS_VERIFIED=FALSE
                     AND (OTP_EXPIRES_AT IS NULL
@@ -54,8 +55,8 @@ class AuthQueries:
                 connection.commit()
                 return saved
     @staticmethod
-    #Email OTP Verification after Registeration
-    #Finds an Eligible user
+    #Email OTP Verification after Registration
+    #Finds an Eligble user
     #Locks the user row during the verification
     #Compares the hashes
     #Saves the result
@@ -64,35 +65,31 @@ class AuthQueries:
             with connection.cursor(dictionary=True) as cursor:
                 cursor.execute(
                     """SELECT OTP_HASH AS otp_hash FROM USERS
-                    WHERE USER_ID = %s AND ROLE = 'USER'
+                    WHERE USERID = %s AND ROLE = 'USER'
                     AND IS_ACTIVE = TRUE
                     AND IS_VERIFIED = FALSE
                     AND OTP_EXPIRES_AT> UTC_TIMESTAMP()
                     AND OTP_ATTEMPTS < 5 FOR UPDATE
-                """,(user_id,),
-                )
+                    """,(user_id,),
+                    )
                 pending_user = cursor.fetchone()
                 if pending_user is None:
                     return False
                 verified = compare_digest(pending_user['otp_hash'],
-                                          code_hash)
+                                              code_hash)
                 if verified:
                     cursor.execute(
                         """UPDATE USERS SET IS_VERIFIED = TRUE,
                         OTP_HASH=NULL,
                         OTP_EXPIRES_AT=NULL,
                         OTP_ATTEMPTS=0
-                        WHERE USER_ID = %s""",(user_id,),
-                    )
+                        WHERE USERID = %s""",(user_id,),
+                        )
                 else:
                     cursor.execute(
                         """UPDATE USERS SET OTP_ATTEMPTS=
                         OTP_ATTEMPTS+1
-                        WHERE USER_ID = %s""",(user_id,),
-                    )
-                connection.commit()
-                return verified
-        
-
-
-    
+                        WHERE USERID = %s""",(user_id,),
+                        )
+            connection.commit()
+            return verified
