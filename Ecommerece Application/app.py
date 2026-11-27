@@ -17,6 +17,8 @@ from flask import (
 from mysql.connector import Error,errorcode
 from database import AuthQueries,createTables
 from utils import send_verification_email,generate_otp,otp_hash
+from database.utilsDB import get_active_products
+from database.connection import DatabaseConnection
 
 load_dotenv(Path(__file__).with_name(".env"))
 app = Flask(__name__) 
@@ -178,9 +180,60 @@ def login():
     session["role"] = role
     return redirect(url_for("products"))
 
+
 @app.route("/products")
 def products():
-    return render_template("user/products.html")
+
+    if "id" not in session:
+        return redirect(url_for("login"))
+
+    db = None
+    cursor = None
+
+    try:
+        db = DatabaseConnection()
+        cursor = db.cursor(dictionary=True)
+
+        query = """
+            SELECT
+                PRODUCTID AS id,
+                PRODUCTNAME AS name,
+                DESCRIPTION AS description,
+                CATEGORY AS category,
+                QUANTITY AS quantity,
+                SALEPRICE AS price,
+                IMGNAME AS image_name
+            FROM PRODUCTS
+            WHERE IS_ACTIVE = TRUE
+            ORDER BY PRODUCTID DESC
+        """
+
+        cursor.execute(query)
+        products_list = cursor.fetchall()
+
+        return render_template(
+            "user/products.html",
+            products=products_list,
+            catalog_unavailable=False
+        )
+
+    except Exception:
+        app.logger.exception("Products loading failed")
+
+        return render_template(
+            "user/products.html",
+            products=[],
+            catalog_unavailable=True
+        )
+
+    finally:
+        if cursor:
+            cursor.close()
+
+        if db:
+            db.close()
+
+
 @app.route("/logout")
 def logout():
     session.clear()

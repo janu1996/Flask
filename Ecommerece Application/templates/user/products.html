@@ -5,54 +5,307 @@
 
 {% block content %}
 
-<section class="nx-products-section">
-    <div class="container">
+<style>
+.products-section {
+    background: #f7f3ff;
+    min-height: 100vh;
+    padding: 55px 0;
+}
 
-        <!-- Page Heading -->
-        <div class="nx-products-heading">
-            <span class="nx-subtitle">EXPLORE OUR COLLECTION</span>
-            <h1>Discover Our <span>Products</span></h1>
-            <p>Find something amazing for yourself.</p>
+.products-heading {
+    color: #24144f;
+    font-size: 38px;
+    font-weight: 800;
+}
+
+.products-subtitle {
+    color: #77718e;
+}
+
+.product-card {
+    background: white;
+    border: 1px solid #eee5ff;
+    border-radius: 20px;
+    overflow: hidden;
+    height: 100%;
+    transition: 0.3s ease;
+    box-shadow: 0 8px 25px rgba(80, 50, 150, 0.08);
+}
+
+.product-card:hover {
+    transform: translateY(-7px);
+    box-shadow: 0 15px 30px rgba(100, 60, 180, 0.16);
+}
+
+.product-image {
+    height: 220px;
+    width: 100%;
+    object-fit: contain;
+    background: #f5f0ff;
+    padding: 15px;
+}
+
+.product-placeholder {
+    height: 220px;
+    background: linear-gradient(135deg, #eadbff, #d7e5ff);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 65px;
+    color: #8650ed;
+}
+
+.product-details {
+    padding: 20px;
+}
+
+.product-category {
+    display: inline-block;
+    background: #eee2ff;
+    color: #813ee5;
+    padding: 5px 12px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.product-name {
+    color: #28164e;
+    font-size: 18px;
+    font-weight: 700;
+    margin-top: 12px;
+}
+
+.product-description {
+    color: #77718e;
+    font-size: 14px;
+    min-height: 40px;
+}
+
+.product-price {
+    color: #372071;
+    font-size: 23px;
+    font-weight: 800;
+}
+
+.stock-label {
+    background: #dcf8e8;
+    color: #168447;
+    padding: 6px 10px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.out-stock {
+    background: #ffe4e4;
+    color: #cf3333;
+}
+
+.category-btn {
+    border: none;
+    border-radius: 25px;
+    padding: 11px 22px;
+    background: white;
+    color: #49327c;
+    font-weight: 600;
+    margin: 5px;
+    box-shadow: 0 3px 12px #ddd2f5;
+}
+
+.category-btn:hover,
+.category-btn.active {
+    color: white;
+    background: linear-gradient(100deg, #8846ed, #347cf4);
+}
+
+.product-action {
+    background: linear-gradient(100deg, #8846ed, #347cf4);
+    color: white;
+    border: none;
+    width: 100%;
+    padding: 11px;
+    border-radius: 10px;
+    font-weight: 700;
+}
+
+</style>
+
+<section class="products-section">
+
+<div class="container">
+
+    <div class="text-center mb-5">
+
+        <p class="text-uppercase fw-bold"
+           style="color:#914cf0; letter-spacing:3px;">
+            OUR COLLECTION
+        </p>
+
+        <h1 class="products-heading">
+            Explore Our Products
+        </h1>
+
+        <p class="products-subtitle">
+            Discover something special across our collections.
+        </p>
+
+    </div>
+
+    <div class="text-center mb-4">
+
+        <button class="category-btn active"
+                onclick="filterProducts('all', this)">
+            All Products
+        </button>
+
+        <button class="category-btn"
+                onclick="filterProducts('Electronics', this)">
+            Electronics
+        </button>
+
+        <button class="category-btn"
+                onclick="filterProducts('Fashion', this)">
+            Fashion
+        </button>
+
+        <button class="category-btn"
+                onclick="filterProducts('Home & Living', this)">
+            Home & Living
+        </button>
+
+        <button class="category-btn"
+                onclick="filterProducts('Accessories', this)">
+            Accessories
+        </button>
+
+    </div>
+
+    {% if catalog_unavailable %}
+
+        <div class="alert alert-warning">
+            Products are temporarily unavailable.
         </div>
 
-        <!-- Products Grid -->
-        <div class="row g-4">
+    {% else %}
 
-            {% for number in range(1, 5) %}
-            <div class="col-6 col-lg-3">
+    <div class="row g-4">
 
-                <div class="nx-product-card">
+        {% for product in products %}
 
-                    <div class="nx-product-image">
-                        <span class="nx-product-tag">NEW</span>
+        <div class="col-12 col-sm-6 col-lg-3 product-item"
+             data-category="{{ product.category or '' }}">
 
-                        <i class="bi bi-box-seam"
-                           aria-hidden="true"></i>
+            <div class="product-card">
+
+                {% if product.image_name %}
+
+                <img
+                    src="{{ url_for('static', filename='images/products/' ~ product.image_name) }}"
+                    class="product-image"
+                    alt="{{ product.name }}"
+                >
+
+                {% else %}
+
+                <div class="product-placeholder">
+                    <i class="bi bi-box-seam"></i>
+                </div>
+
+                {% endif %}
+
+                <div class="product-details">
+
+                    <span class="product-category">
+                        {{ product.category or 'General' }}
+                    </span>
+
+                    <h5 class="product-name">
+                        {{ product.name }}
+                    </h5>
+
+                    <p class="product-description">
+                        {{ product.description or 'Discover this product from NEXORA.' }}
+                    </p>
+
+                    <div class="d-flex justify-content-between
+                                align-items-center mb-3">
+
+                        <span class="product-price">
+                            ₹{{ "%.2f"|format(product.price or 0) }}
+                        </span>
+
+                        {% if product.quantity > 0 %}
+
+                            <span class="stock-label">
+                                In Stock
+                            </span>
+
+                        {% else %}
+
+                            <span class="stock-label out-stock">
+                                Out of Stock
+                            </span>
+
+                        {% endif %}
+
                     </div>
 
-                    <div class="nx-product-details">
-                        <p class="nx-product-category">PREMIUM COLLECTION</p>
-
-                        <h2>Premium Product {{ number }}</h2>
-
-                        <div class="nx-product-bottom">
-                            <span class="nx-product-price">₹999</span>
-
-                            <button class="nx-product-btn"
-                                    type="button"
-                                    aria-label="View Premium Product {{ number }}">
-                                <i class="bi bi-arrow-up-right"></i>
-                            </button>
-                        </div>
-                    </div>
+                    <button class="product-action"
+                            {% if product.quantity <= 0 %}disabled{% endif %}>
+                        <i class="bi bi-cart-plus"></i>
+                        Add to Cart
+                    </button>
 
                 </div>
 
             </div>
-            {% endfor %}
 
         </div>
+
+        {% else %}
+
+        <div class="col-12 text-center py-5">
+            <h4>No products are available yet.</h4>
+            <p>Add products to your database to display them here.</p>
+        </div>
+
+        {% endfor %}
+
     </div>
+
+    {% endif %}
+
+</div>
 </section>
+
+<script>
+function filterProducts(category, button) {
+
+    document.querySelectorAll('.category-btn')
+        .forEach(btn => btn.classList.remove('active'));
+
+    button.classList.add('active');
+
+    document.querySelectorAll('.product-item')
+        .forEach(product => {
+
+            const productCategory =
+                product.dataset.category;
+
+            if (category === 'all' ||
+                productCategory === category) {
+
+                product.style.display = '';
+
+            } else {
+
+                product.style.display = 'none';
+
+            }
+
+        });
+}
+</script>
 
 {% endblock %}
