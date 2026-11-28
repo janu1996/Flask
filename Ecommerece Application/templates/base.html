@@ -13,42 +13,94 @@
     {% block extra_css %}{% endblock %}
 </head>
 <body>
+
 <nav class="navbar navbar-expand-lg nx-navbar">
     <div class="container">
+
         <a class="navbar-brand nx-brand" href="{{ url_for('home') }}">
-            <span class="nx-brand-icon"><i class="bi bi-bag-heart-fill"></i></span>
+            <span class="nx-brand-icon">
+                <i class="bi bi-bag-heart-fill"></i>
+            </span>
             NEXORA<span class="nx-brand-period">.</span>
         </a>
 
-        <button class="navbar-toggler" type="button" data-bs-toggle="collapse"
-                data-bs-target="#mainNavbar" aria-controls="mainNavbar"
-                aria-expanded="false" aria-label="Toggle navigation">
+        <button class="navbar-toggler" type="button"
+                data-bs-toggle="collapse"
+                data-bs-target="#mainNavbar"
+                aria-controls="mainNavbar"
+                aria-expanded="false"
+                aria-label="Toggle navigation">
             <span class="navbar-toggler-icon"></span>
         </button>
 
         <div class="collapse navbar-collapse" id="mainNavbar">
+
             <ul class="navbar-nav mx-auto">
-                <li class="nav-item"><a class="nav-link" href="{{ url_for('home') }}">Home</a></li>
-                <li class="nav-item"><a class="nav-link" href="{{ url_for('home') }}#categories">Categories</a></li>
-                <li class="nav-item"><a class="nav-link" href="{{ url_for('home') }}#featured">Shop</a></li>
-                <li class="nav-item"><a class="nav-link" href="{{ url_for('home') }}#about">Our story</a></li>
+
+                <li class="nav-item">
+                    <a class="nav-link" href="{{ url_for('home') }}">
+                        Home
+                    </a>
+                </li>
+
+                <li class="nav-item">
+                    <a class="nav-link" href="{{ url_for('products') }}">
+                        Categories
+                    </a>
+                </li>
+
+                <li class="nav-item">
+                    <a class="nav-link" href="{{ url_for('home') }}#featured">
+                        Shop
+                    </a>
+                </li>
+
+                <li class="nav-item">
+                    <a class="nav-link" href="{{ url_for('home') }}#about">
+                        Our story
+                    </a>
+                </li>
+
             </ul>
 
             <div class="nx-nav-actions">
-                <a href="#" class="nx-search-link" aria-label="Search"><i class="bi bi-search"></i></a>
-                <a href="#" class="nx-cart-link" aria-label="Shopping cart">
-                    <i class="bi bi-bag"></i><span class="nx-cart-count">0</span>
+
+                <a href="#" class="nx-search-link" aria-label="Search">
+                    <i class="bi bi-search"></i>
                 </a>
+
+                <a href="#" class="nx-cart-link" aria-label="Shopping cart">
+                    <i class="bi bi-bag"></i>
+                    <span class="nx-cart-count">0</span>
+                </a>
+
                 {% if session.get('id') %}
-                    <a href="{{ url_for('logout') }}" class="btn nx-btn nx-btn-outline">Logout</a>
+
+                    <a href="{{ url_for('logout') }}"
+                       class="btn nx-btn nx-btn-outline">
+                        Logout
+                    </a>
+
                 {% else %}
-                    <a href="{{ url_for('login') }}" class="btn nx-btn nx-btn-outline">Login</a>
-                    <a href="{{ url_for('register') }}" class="btn nx-btn nx-btn-primary">Join NEXORA <i class="bi bi-arrow-up-right"></i></a>
+
+                    <a href="{{ url_for('login') }}"
+                       class="btn nx-btn nx-btn-outline">
+                        Login
+                    </a>
+
+                    <a href="{{ url_for('register') }}"
+                       class="btn nx-btn nx-btn-primary">
+                        Join NEXORA
+                        <i class="bi bi-arrow-up-right"></i>
+                    </a>
+
                 {% endif %}
+
             </div>
         </div>
     </div>
 </nav>
+
 
 {% with messages = get_flashed_messages(with_categories=true) %}
     {% if messages %}

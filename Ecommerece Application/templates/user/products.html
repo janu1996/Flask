@@ -129,156 +129,203 @@
     font-weight: 700;
 }
 
+.view-details {
+    display: block;
+    width: 100%;
+    text-align: center;
+    padding: 10px;
+    margin-top: 9px;
+    border: 1px solid #8846ed;
+    color: #8846ed;
+    border-radius: 10px;
+    text-decoration: none;
+    font-weight: 600;
+    transition: 0.3s;
+}
+
+.view-details:hover {
+    background: #8846ed;
+    color: white;
+}
 </style>
 
 <section class="products-section">
 
-<div class="container">
+    <div class="container">
 
-    <div class="text-center mb-5">
+        <!-- Page Heading -->
+        <div class="text-center mb-5">
 
-        <p class="text-uppercase fw-bold"
-           style="color:#914cf0; letter-spacing:3px;">
-            OUR COLLECTION
-        </p>
+            <p class="text-uppercase fw-bold"
+               style="color:#914cf0; letter-spacing:3px;">
+                OUR COLLECTION
+            </p>
 
-        <h1 class="products-heading">
-            Explore Our Products
-        </h1>
+            <h1 class="products-heading">
+                Explore Our Products
+            </h1>
 
-        <p class="products-subtitle">
-            Discover something special across our collections.
-        </p>
+            <p class="products-subtitle">
+                Discover something special across our collections.
+            </p>
 
-    </div>
-
-    <div class="text-center mb-4">
-
-        <button class="category-btn active"
-                onclick="filterProducts('all', this)">
-            All Products
-        </button>
-
-        <button class="category-btn"
-                onclick="filterProducts('Electronics', this)">
-            Electronics
-        </button>
-
-        <button class="category-btn"
-                onclick="filterProducts('Fashion', this)">
-            Fashion
-        </button>
-
-        <button class="category-btn"
-                onclick="filterProducts('Home & Living', this)">
-            Home & Living
-        </button>
-
-        <button class="category-btn"
-                onclick="filterProducts('Accessories', this)">
-            Accessories
-        </button>
-
-    </div>
-
-    {% if catalog_unavailable %}
-
-        <div class="alert alert-warning">
-            Products are temporarily unavailable.
         </div>
 
-    {% else %}
+        <!-- Category Filters -->
+        <div class="text-center mb-4">
 
-    <div class="row g-4">
+            <button class="category-btn active"
+                    onclick="filterProducts('all', this)">
+                All Products
+            </button>
 
-        {% for product in products %}
+            <button class="category-btn"
+                    onclick="filterProducts('Electronics', this)">
+                Electronics
+            </button>
 
-        <div class="col-12 col-sm-6 col-lg-3 product-item"
-             data-category="{{ product.category or '' }}">
+            <button class="category-btn"
+                    onclick="filterProducts('Fashion', this)">
+                Fashion
+            </button>
 
-            <div class="product-card">
+            <button class="category-btn"
+                    onclick="filterProducts('Home & Living', this)">
+                Home & Living
+            </button>
 
-                {% if product.image_name %}
+            <button class="category-btn"
+                    onclick="filterProducts('Accessories', this)">
+                Accessories
+            </button>
 
-                <img
-                    src="{{ url_for('static', filename='images/products/' ~ product.image_name) }}"
-                    class="product-image"
-                    alt="{{ product.name }}"
-                >
+        </div>
 
-                {% else %}
+        <!-- Products -->
+        {% if catalog_unavailable %}
 
-                <div class="product-placeholder">
-                    <i class="bi bi-box-seam"></i>
-                </div>
-
-                {% endif %}
-
-                <div class="product-details">
-
-                    <span class="product-category">
-                        {{ product.category or 'General' }}
-                    </span>
-
-                    <h5 class="product-name">
-                        {{ product.name }}
-                    </h5>
-
-                    <p class="product-description">
-                        {{ product.description or 'Discover this product from NEXORA.' }}
-                    </p>
-
-                    <div class="d-flex justify-content-between
-                                align-items-center mb-3">
-
-                        <span class="product-price">
-                            ₹{{ "%.2f"|format(product.price or 0) }}
-                        </span>
-
-                        {% if product.quantity > 0 %}
-
-                            <span class="stock-label">
-                                In Stock
-                            </span>
-
-                        {% else %}
-
-                            <span class="stock-label out-stock">
-                                Out of Stock
-                            </span>
-
-                        {% endif %}
-
-                    </div>
-
-                    <button class="product-action"
-                            {% if product.quantity <= 0 %}disabled{% endif %}>
-                        <i class="bi bi-cart-plus"></i>
-                        Add to Cart
-                    </button>
-
-                </div>
-
+            <div class="alert alert-warning">
+                Products are temporarily unavailable.
             </div>
-
-        </div>
 
         {% else %}
 
-        <div class="col-12 text-center py-5">
-            <h4>No products are available yet.</h4>
-            <p>Add products to your database to display them here.</p>
-        </div>
+            <div class="row g-4">
 
-        {% endfor %}
+                {% for product in products %}
+
+                    <div class="col-12 col-sm-6 col-lg-3 product-item"
+                         data-category="{{ product.category or '' }}">
+
+                        <div class="product-card">
+
+                            <!-- Product Image -->
+                            {% if product.image_name %}
+
+                                <img
+                                    src="{{ url_for('static', filename='images/products/' ~ product.image_name) }}"
+                                    class="product-image"
+                                    alt="{{ product.name }}"
+                                    loading="lazy"
+                                >
+
+                            {% else %}
+
+                                <div class="product-placeholder">
+                                    <i class="bi bi-box-seam"></i>
+                                </div>
+
+                            {% endif %}
+
+                            <!-- Product Information -->
+                            <div class="product-details">
+
+                                <span class="product-category">
+                                    {{ product.category or 'General' }}
+                                </span>
+
+                                <h5 class="product-name">
+                                    {{ product.name }}
+                                </h5>
+
+                                <p class="product-description">
+                                    {{ product.description or 'Discover this product from NEXORA.' }}
+                                </p>
+
+                                <!-- Price and Stock -->
+                                <div class="d-flex justify-content-between
+                                            align-items-center mb-3">
+
+                                    <span class="product-price">
+                                        ₹{{ "%.2f"|format(product.price or 0) }}
+                                    </span>
+
+                                    {% if product.quantity > 0 %}
+
+                                        <span class="stock-label">
+                                            In Stock
+                                        </span>
+
+                                    {% else %}
+
+                                        <span class="stock-label out-stock">
+                                            Out of Stock
+                                        </span>
+
+                                    {% endif %}
+
+                                </div>
+
+                                <!-- Add to Cart -->
+                                <button class="product-action"
+                                        {% if product.quantity <= 0 %}disabled{% endif %}>
+                                    <i class="bi bi-cart-plus"></i>
+                                    Add to Cart
+                                </button>
+
+                                <!-- View Details: INSIDE PRODUCT LOOP -->
+                                <a href="{{ url_for('product_details', product_id=product.id) }}"
+                                   class="view-details">
+
+                                    <i class="bi bi-eye"></i>
+                                    View Details
+
+                                </a>
+
+                            </div>
+
+                        </div>
+
+                    </div>
+
+                {% else %}
+
+                    <div class="col-12 text-center py-5">
+
+                        <i class="bi bi-box-seam"
+                           style="font-size:60px; color:#a78bfa;"></i>
+
+                        <h4 class="mt-3">
+                            No products are available yet.
+                        </h4>
+
+                        <p class="text-muted">
+                            Products will appear here once added.
+                        </p>
+
+                    </div>
+
+                {% endfor %}
+
+            </div>
+
+        {% endif %}
 
     </div>
 
-    {% endif %}
-
-</div>
 </section>
 
+<!-- Category Filter Script -->
 <script>
 function filterProducts(category, button) {
 
@@ -293,15 +340,13 @@ function filterProducts(category, button) {
             const productCategory =
                 product.dataset.category;
 
-            if (category === 'all' ||
-                productCategory === category) {
-
+            if (
+                category === 'all' ||
+                productCategory === category
+            ) {
                 product.style.display = '';
-
             } else {
-
                 product.style.display = 'none';
-
             }
 
         });
