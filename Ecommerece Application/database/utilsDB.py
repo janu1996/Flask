@@ -2,9 +2,6 @@
 from database.connection import DatabaseConnection
 from hmac import compare_digest
 
-# hmac module is to generate and verify keyed-hash
-# message authentication codes.
-
 
 class AuthQueries:
 
@@ -57,27 +54,22 @@ class AuthQueries:
     @staticmethod
     def saveVerificationCode(user_id, code_hash):
         with DatabaseConnection() as connection:
-
-            # This query generates and stores a new OTP for user
-            # while preventing them from requesting new codes
-            # too quickly.
-
             with connection.cursor() as cursor:
                 cursor.execute(
                     """
                     UPDATE USERS
                     SET OTP_HASH = %s,
-                    OTP_EXPIRES_AT = UTC_TIMESTAMP() +
-                    INTERVAL 10 MINUTE,
-                    OTP_ATTEMPTS = 0
+                        OTP_EXPIRES_AT = UTC_TIMESTAMP()
+                            + INTERVAL 10 MINUTE,
+                        OTP_ATTEMPTS = 0
                     WHERE USERID = %s
                     AND ROLE = 'USER'
                     AND IS_ACTIVE = TRUE
                     AND IS_VERIFIED = FALSE
                     AND (
                         OTP_EXPIRES_AT IS NULL
-                        OR OTP_EXPIRES_AT <= UTC_TIMESTAMP() +
-                        INTERVAL 9 MINUTE
+                        OR OTP_EXPIRES_AT <= UTC_TIMESTAMP()
+                            + INTERVAL 9 MINUTE
                     )
                     """,
                     (code_hash, user_id),
@@ -88,12 +80,6 @@ class AuthQueries:
                 return saved
 
     @staticmethod
-    # Email OTP Verification after Registration
-    # Finds an eligible user
-    # Locks the user row during verification
-    # Compares the hashes
-    # Saves the result
-
     def verifyCode(user_id, code_hash):
         with DatabaseConnection() as connection:
             with connection.cursor(dictionary=True) as cursor:
@@ -117,7 +103,7 @@ class AuthQueries:
                 if pending_user is None:
                     return False
 
-                stored_hash = pending_user['otp_hash']
+                stored_hash = pending_user["otp_hash"]
 
                 verified = (
                     stored_hash is not None
@@ -129,14 +115,13 @@ class AuthQueries:
                         """
                         UPDATE USERS
                         SET IS_VERIFIED = TRUE,
-                        OTP_HASH = NULL,
-                        OTP_EXPIRES_AT = NULL,
-                        OTP_ATTEMPTS = 0
+                            OTP_HASH = NULL,
+                            OTP_EXPIRES_AT = NULL,
+                            OTP_ATTEMPTS = 0
                         WHERE USERID = %s
                         """,
                         (user_id,),
                     )
-
                 else:
                     cursor.execute(
                         """
@@ -151,10 +136,62 @@ class AuthQueries:
             return verified
 
 
-# Define Active products
-def get_active_products():
+# --------------------------------------------------
+# FETCH ACTIVE PRODUCTS
+# Supports category filtering and search
+# --------------------------------------------------
+
+def get_active_products(category="", search=""):
+
+    query = """
+        SELECT
+            PRODUCTID AS id,
+            PRODUCTNAME AS name,
+            DESCRIPTION AS description,
+            CATEGORY AS category,
+            SALEPRICE AS price,
+            COALESCE(QUANTITY, 0) AS quantity,
+            IMGNAME AS image_name,
+            STOREDPATH AS image_path
+        FROM PRODUCTS
+        WHERE IS_ACTIVE = TRUE
+    """
+
+    params = []
+
+    if category:
+        query += " AND LOWER(TRIM(CATEGORY)) = LOWER(%s)"
+        params.append(category.strip())
+
+    if search:
+        query += """
+            AND (
+                LOWER(PRODUCTNAME) LIKE %s
+                OR LOWER(CATEGORY) LIKE %s
+                OR LOWER(DESCRIPTION) LIKE %s
+            )
+        """
+
+        search_value = f"%{search.strip().lower()}%"
+        params.extend([search_value, search_value, search_value])
+
+    query += " ORDER BY PRODUCTID DESC"
+
     with DatabaseConnection() as connection:
         with connection.cursor(dictionary=True) as cursor:
+            cursor.execute(query, tuple(params))
+            return cursor.fetchall()
+
+
+# --------------------------------------------------
+# FETCH SINGLE PRODUCT BY ID
+# --------------------------------------------------
+
+def get_product_by_id(product_id):
+
+    with DatabaseConnection() as connection:
+        with connection.cursor(dictionary=True) as cursor:
+
             cursor.execute(
                 """
                 SELECT
@@ -167,20 +204,24 @@ def get_active_products():
                     IMGNAME AS image_name,
                     STOREDPATH AS image_path
                 FROM PRODUCTS
-                WHERE IS_ACTIVE = TRUE
-                ORDER BY PRODUCTID DESC
-                """
+                WHERE PRODUCTID = %s
+                AND IS_ACTIVE = TRUE
+                LIMIT 1
+                """,
+                (product_id,),
             )
 
-            return cursor.fetchall()
+            return cursor.fetchone()
 
+
+# --------------------------------------------------
+# FETCH PRODUCT CATEGORIES
+# --------------------------------------------------
 
 def get_product_categories():
+
     with DatabaseConnection() as connection:
         with connection.cursor(dictionary=True) as cursor:
-
-            # Fetches unique alphabetical list of non-empty
-            # product categories.
 
             cursor.execute(
                 """

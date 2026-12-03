@@ -103,7 +103,9 @@
 }
 
 .category-btn {
-    border: none;
+    display: inline-block;
+    text-decoration: none;
+    border: 1px solid #eee5ff;
     border-radius: 25px;
     padding: 11px 22px;
     background: white;
@@ -111,12 +113,27 @@
     font-weight: 600;
     margin: 5px;
     box-shadow: 0 3px 12px #ddd2f5;
+    transition: all 0.3s ease;
 }
 
-.category-btn:hover,
+.category-btn:hover {
+    color: #853ee8;
+    background: #f1e6ff;
+    transform: translateY(-3px);
+}
+
+/* Selected Category */
+
 .category-btn.active {
     color: white;
-    background: linear-gradient(100deg, #8846ed, #347cf4);
+    background: linear-gradient(
+        110deg,
+        #a34cf0,
+        #e34fbc,
+        #4779ed
+    );
+    border-color: transparent;
+    box-shadow: 0 7px 18px rgba(145, 75, 220, 0.25);
 }
 
 .product-action {
@@ -127,6 +144,16 @@
     padding: 11px;
     border-radius: 10px;
     font-weight: 700;
+    transition: 0.3s;
+}
+
+.product-action:hover {
+    background: linear-gradient(100deg, #e34fbc, #8846ed);
+}
+
+.product-action:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
 }
 
 .view-details {
@@ -146,6 +173,26 @@
 .view-details:hover {
     background: #8846ed;
     color: white;
+}
+
+@media (max-width: 576px) {
+    .products-section {
+        padding: 35px 0;
+    }
+
+    .products-heading {
+        font-size: 28px;
+    }
+
+    .category-btn {
+        padding: 9px 16px;
+        font-size: 13px;
+    }
+
+    .product-image,
+    .product-placeholder {
+        height: 170px;
+    }
 }
 </style>
 
@@ -172,34 +219,28 @@
         </div>
 
         <!-- Category Filters -->
-        <div class="text-center mb-4">
+<div class="text-center mb-4">
 
-            <button class="category-btn active"
-                    onclick="filterProducts('all', this)">
-                All Products
-            </button>
+    <!-- All Products -->
+    <a href="{{ url_for('products') }}"
+       class="category-btn {% if not selected_category %}active{% endif %}">
+        All Products
+    </a>
 
-            <button class="category-btn"
-                    onclick="filterProducts('Electronics', this)">
-                Electronics
-            </button>
+    <!-- Dynamic Categories -->
+    {% for category in categories %}
 
-            <button class="category-btn"
-                    onclick="filterProducts('Fashion', this)">
-                Fashion
-            </button>
+        <a href="{{ url_for('products', category=category['category']) }}"
+           class="category-btn
+           {% if selected_category|lower == category['category']|lower %}active{% endif %}">
 
-            <button class="category-btn"
-                    onclick="filterProducts('Home & Living', this)">
-                Home & Living
-            </button>
+            {{ category['category'] }}
 
-            <button class="category-btn"
-                    onclick="filterProducts('Accessories', this)">
-                Accessories
-            </button>
+        </a>
 
-        </div>
+    {% endfor %}
+
+</div>
 
         <!-- Products -->
         {% if catalog_unavailable %}
@@ -279,11 +320,13 @@
                                 <!-- Add to Cart -->
                                 <button class="product-action"
                                         {% if product.quantity <= 0 %}disabled{% endif %}>
+
                                     <i class="bi bi-cart-plus"></i>
                                     Add to Cart
+
                                 </button>
 
-                                <!-- View Details: INSIDE PRODUCT LOOP -->
+                                <!-- View Details -->
                                 <a href="{{ url_for('product_details', product_id=product.id) }}"
                                    class="view-details">
 
@@ -324,33 +367,5 @@
     </div>
 
 </section>
-
-<!-- Category Filter Script -->
-<script>
-function filterProducts(category, button) {
-
-    document.querySelectorAll('.category-btn')
-        .forEach(btn => btn.classList.remove('active'));
-
-    button.classList.add('active');
-
-    document.querySelectorAll('.product-item')
-        .forEach(product => {
-
-            const productCategory =
-                product.dataset.category;
-
-            if (
-                category === 'all' ||
-                productCategory === category
-            ) {
-                product.style.display = '';
-            } else {
-                product.style.display = 'none';
-            }
-
-        });
-}
-</script>
 
 {% endblock %}
