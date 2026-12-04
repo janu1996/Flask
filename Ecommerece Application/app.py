@@ -395,7 +395,7 @@ def login():
             "success"
         )
 
-        return redirect(url_for("products"))
+        return redirect(url_for("home"))
 
     except Error:
         app.logger.exception("Login database error")
@@ -1037,6 +1037,99 @@ def product_details(product_id):
         return redirect(url_for("products"))
 
 
+
+import secrets
+#--------------------------------------------------
+# ADD TO CART AND VIEW CART
+#--------------------------------------------------
+
+@app.route("/cart/add/<int:product_id>", methods=["POST"])
+def add_to_cart(product_id):
+
+    # Check user login
+    if not session.get("id"):
+        flash("Login to add products to your cart.", "info")
+        return redirect(url_for("login"))
+
+    # Verify CSRF token
+    expected_token = session.get("cart_token")
+    submitted_token = request.form.get("cart_token", "")
+
+    if (
+        not expected_token
+        or not submitted_token
+        or not secrets.compare_digest(
+            expected_token,
+            submitted_token
+        )
+    ):
+        abort(400)
+
+    # Fetch product from database
+    try:
+        product = get_product_by_id(product_id)
+
+    except Error:
+        app.logger.exception(
+            "Could not load product %s for the cart",
+            product_id
+        )
+
+        flash(
+            "Could not add the product. Please try again.",
+            "danger"
+        )
+
+        return redirect(
+            url_for("product_details", product_id=product_id)
+        )
+
+    # Check product availability
+    if product is None:
+        abort(404)
+
+    if product["price"] is None:
+        flash(
+            "This product does not have a price yet.",
+            "warning"
+        )
+
+        return redirect(
+            url_for("product_details", product_id=product_id)
+        )
+
+    # Get existing cart from session
+    cart = session.get("cart", {})
+
+    product_key = str(product_id)
+
+    # Increase product quantity
+    quantity = cart.get(product_key, 0) + 1
+
+    # Check available stock
+    if quantity > product["quantity"]:
+        flash(
+            "There is not enough stock to add another unit.",
+            "warning"
+        )
+
+        return redirect(
+            url_for("product_details", product_id=product_id)
+        )
+
+    # Update cart
+    cart[product_key] = quantity
+
+    # Reassign cart to session
+    session["cart"] = cart   
+    session.modified = True
+
+    flash(
+        f"{product['name']} added to cart.",
+        "success"
+    )
+
+    return redirect(url_for("view_cart"))
 # --------------------------------------------------
 # LOGOUT
 # --------------------------------------------------
