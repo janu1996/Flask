@@ -1130,6 +1130,64 @@ def add_to_cart(product_id):
     )
 
     return redirect(url_for("view_cart"))
+
+# View Cart
+@app.route("/cart")
+def view_cart():
+
+    # Login Check
+    if not session.get("id"):
+        flash("Login to view your cart.", "info")
+        return redirect(url_for("login"))
+
+    cart = session.get("cart", {})
+    items = []
+    total = Decimal("0.00")
+
+    try:
+        for product_key, quantity in cart.items():
+
+            product = get_product_by_id(int(product_key))
+
+            # Product availability and stock validation
+            if (
+                product is None
+                or product["price"] is None
+                or quantity > product["quantity"]
+            ):
+                items.append({
+                    "name": product["name"] if product else "Unavailable product",
+                    "quantity": quantity,
+                    "available": False
+                })
+                continue
+
+            # Price calculation
+            price = Decimal(str(product["price"])).quantize(
+                Decimal("0.01")
+            )
+
+            subtotal = price * quantity
+            total += subtotal
+
+            items.append({
+                "name": product["name"],
+                "quantity": quantity,
+                "price": price,
+                "subtotal": subtotal,
+                "available": True
+            }) #Sir told upto here
+
+    except Exception:
+        app.logger.exception("Could not load cart products.")
+        flash("Something went wrong while loading your cart.", "danger")
+        return redirect(url_for("home"))
+
+    return render_template(
+        "user/cart.html",
+        items=items,
+        total=total
+    )
 # --------------------------------------------------
 # LOGOUT
 # --------------------------------------------------
