@@ -2,13 +2,18 @@
 import os
 import re
 import smtplib
-from pathlib import Path
+import secrets
+
 from datetime import timedelta
+from decimal import Decimal
+from pathlib import Path
 
 import bcrypt
 from dotenv import load_dotenv
+
 from flask import (
     Flask,
+    abort,
     flash,
     redirect,
     render_template,
@@ -16,25 +21,27 @@ from flask import (
     session,
     url_for
 )
+
 from mysql.connector import Error, IntegrityError
 
 from database.tables import createTables
+
 from database.utilsDB import (
     AuthQueries,
     get_active_products,
-    get_product_categories
+    get_product_categories,
+    get_product_by_id
 )
-from database.connection import DatabaseConnection
+
 from utils import (
     send_verification_email,
+    send_password_reset_email,
     generate_otp,
     otp_hash
 )
-
-
-# --------------------------------------------------
+# ==================================================
 # FLASK CONFIGURATION
-# --------------------------------------------------
+# ==================================================
 
 load_dotenv(Path(__file__).with_name(".env"))
 
@@ -51,19 +58,103 @@ app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
 app.config["SESSION_COOKIE_HTTPONLY"] = True
 app.config["PERMANENT_SESSION_LIFETIME"] = timedelta(days=7)
 
-# Product image folder
-(
-    Path(app.static_folder) / "images" / "products"
-).mkdir(parents=True, exist_ok=True)
+# Ensure product image directory exists
+(Path(app.static_folder) / "images" / "products").mkdir(
+    parents=True,
+    exist_ok=True
+)
 
 
-# --------------------------------------------------
-# HOME PAGE
-# --------------------------------------------------
+# ==================================================
+# PRODUCT IMAGE HELPER
+# ==================================================
+def product_image_filename(product):
+    if not product:
+        return None
+
+    static_root = Path(app.static_folder)
+
+    image_path = str(product.get("image_path") or "").strip()
+    image_name = str(product.get("image_name") or "").strip()
+
+    candidates = []
+
+    for value in (image_path, image_name):
+        if not value:
+            continue
+
+        value = value.replace("\\", "/")
+
+        if value.startswith(("http://", "https://")):
+            continue
+
+        if "static/" in value:
+            value = value.split("static/", 1)[1]
+
+        value = value.lstrip("/")
+
+        if value.startswith("images/"):
+            candidates.append(value)
+        else:
+            filename = value.rsplit("/", 1)[-1]
+            if filename:
+                candidates.append("images/products/" + filename)
+
+    for relative_path in candidates:
+        full_path = static_root / relative_path
+
+        if full_path.is_file():
+            return relative_path
+
+    return None
+
+
+app.jinja_env.globals["product_image_filename"] = product_image_filename
+
+
+# ==================================================
+# NAVBAR CONTEXT PROCESSOR
+# ==================================================
+
+@app.context_processor
+def inject_nav_counts():
+
+    cart = session.get("cart", {})
+    wishlist = session.get("wishlist", [])
+
+    cart_count = sum(
+        int(quantity) for quantity in cart.values()
+    )
+
+    wishlist_count = len(wishlist)
+
+    if session.get("id"):
+
+        session.setdefault(
+            "cart_token",
+            secrets.token_urlsafe(32)
+        )
+
+        session.setdefault(
+            "wishlist_token",
+            secrets.token_urlsafe(32)
+        )
+
+    return {
+        "cart_count": cart_count,
+        "wishlist_count": wishlist_count
+    }
+
+
+# ==================================================
+# HOME
+# ==================================================
 
 @app.route("/")
 def home():
+
     try:
+
         featured_products = get_active_products()
 
         return render_template(
@@ -72,386 +163,10 @@ def home():
         )
 
     except Error:
-        app.logger.exception("Error loading homepage products")
-        flash("Unable to load products right now.", "danger")
 
-        return render_template(
-            "home.html",
-            featured_products=[]
-        )
-
-
-# --------------------------------------------------
-# SEND REGISTRATION OTP
-# --------------------------------------------------
-
-def send_registration_code(user_id, email):
-
-    otp = generate_otp()
-
-    try:
-        saved = AuthQueries.saveVerificationCode(
-            user_id,
-            otp_hash(user_id, otp)
-        )
-
-    except Error:
         app.logger.exception(
-            "Could not save Registration OTP"
+            "Error loading homepage products"
         )
-        flash("Could not save the verification code.", "danger")
-        return False
-
-    if not saved:
-        flash(
-            "Please wait before requesting another code.",
-            "warning"
-        )
-        return False
-
-    try:
-        send_verification_email(email, otp)
-
-    except smtplib.SMTPAuthenticationError:
-        app.logger.exception("Gmail rejected SMTP login")
-        flash(
-            "Gmail rejected the login. Check your App Password.",
-            "danger"
-        )
-        return False
-
-    except (KeyError, RuntimeError, ValueError):
-        app.logger.exception("Invalid email configuration")
-        flash(
-            "Please check SMTP settings in your .env file.",
-            "danger"
-        )
-        return False
-
-    except OSError:
-        app.logger.exception("Could not send registration OTP")
-        flash("Email delivery failed. Please try again.", "danger")
-        return False
-
-    else:
-        flash(
-            "We sent a six-digit verification code to your email.",
-            "success"
-        )
-        return True
-
-
-# --------------------------------------------------
-# REGISTER
-# --------------------------------------------------
-
-@app.route("/register", methods=["GET", "POST"])
-def register():
-
-    if request.method == "GET":
-        return render_template("register.html")
-
-    name = request.form.get("name", "").strip()
-    email = request.form.get("email", "").strip().lower()
-    phone = request.form.get("phone", "").strip()
-
-    password = request.form.get("password", "")
-    confirm_password = request.form.get("confirm_password", "")
-
-    # Basic validation
-    if not name or not email or not password:
-        flash("Please fill in all required fields.", "danger")
-        return redirect(url_for("register"))
-
-    if not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", email):
-        flash("Please enter a valid email address.", "danger")
-        return redirect(url_for("register"))
-
-    if len(password) < 8:
-        flash(
-            "Password must contain at least 8 characters.",
-            "warning"
-        )
-        return redirect(url_for("register"))
-
-    if password != confirm_password:
-        flash("Passwords do not match.", "danger")
-        return redirect(url_for("register"))
-
-    if request.form.get("terms") != "on":
-        flash("Please accept the Terms & Conditions.", "warning")
-        return redirect(url_for("register"))
-
-    try:
-        # Check whether email already exists
-        existing_user = AuthQueries.getUserData(email)
-
-        if existing_user:
-            flash(
-                "An account with this email already exists.",
-                "warning"
-            )
-            return redirect(url_for("register"))
-
-        # Hash password using bcrypt
-        password_hash = bcrypt.hashpw(
-            password.encode("utf-8"),
-            bcrypt.gensalt()
-        ).decode("utf-8")
-
-        # Insert user record
-        user_id = AuthQueries.insertUserRecord(
-            name,
-            email,
-            phone if phone else None,
-            password_hash
-        )
-
-        # Store pending verification details
-        session["pending_user_id"] = user_id
-        session["pending_email"] = email
-
-        # Send OTP
-        send_registration_code(user_id, email)
-
-        return redirect(url_for("verify"))
-
-    except IntegrityError:
-        flash(
-            "This email address is already registered.",
-            "warning"
-        )
-        return redirect(url_for("register"))
-
-    except Error:
-        app.logger.exception("Registration database error")
-        flash(
-            "Something went wrong during registration.",
-            "danger"
-        )
-        return redirect(url_for("register"))
-
-
-# --------------------------------------------------
-# EMAIL VERIFICATION
-# --------------------------------------------------
-
-@app.route("/verify", methods=["GET", "POST"])
-def verify():
-
-    user_id = session.get("pending_user_id")
-    email = session.get("pending_email")
-
-    if not user_id or not email:
-        flash(
-            "Please register first to verify your email.",
-            "warning"
-        )
-        return redirect(url_for("register"))
-
-    if request.method == "GET":
-        return render_template(
-            "verify.html",
-            email=email
-        )
-
-    otp = request.form.get("otp", "").strip()
-
-    if not re.fullmatch(r"\d{6}", otp):
-        flash(
-            "Enter a valid six-digit verification code.",
-            "danger"
-        )
-        return redirect(url_for("verify"))
-
-    try:
-        verified = AuthQueries.verifyCode(
-            user_id,
-            otp_hash(user_id, otp)
-        )
-
-        if verified:
-            session.clear()
-
-            flash(
-                "Your email has been verified successfully. Please login.",
-                "success"
-            )
-
-            return redirect(url_for("login"))
-
-        flash(
-            "Invalid or expired verification code.",
-            "danger"
-        )
-
-        return redirect(url_for("verify"))
-
-    except Error:
-        app.logger.exception("OTP verification failed")
-        flash(
-            "Unable to verify your email right now.",
-            "danger"
-        )
-        return redirect(url_for("verify"))
-
-
-# --------------------------------------------------
-# RESEND VERIFICATION OTP
-# --------------------------------------------------
-
-@app.route("/resend-verification", methods=["POST"])
-def resend_verification():
-
-    user_id = session.get("pending_user_id")
-    email = session.get("pending_email")
-
-    if not user_id or not email:
-        flash(
-            "Your verification session has expired.",
-            "warning"
-        )
-        return redirect(url_for("register"))
-
-    send_registration_code(user_id, email)
-
-    return redirect(url_for("verify"))
-
-
-# --------------------------------------------------
-# LOGIN
-# --------------------------------------------------
-
-@app.route("/login", methods=["GET", "POST"])
-def login():
-
-    if request.method == "GET":
-        return render_template("login.html")
-
-    email = request.form.get("email", "").strip().lower()
-    password = request.form.get("password", "")
-
-    if not email or not password:
-        flash(
-            "Please enter your email and password.",
-            "warning"
-        )
-        return redirect(url_for("login"))
-
-    try:
-        user = AuthQueries.getUserData(email)
-
-        if not user:
-            flash(
-                "Invalid email or password.",
-                "danger"
-            )
-            return redirect(url_for("login"))
-
-        if not user["is_active"]:
-            flash(
-                "Your account is currently inactive.",
-                "danger"
-            )
-            return redirect(url_for("login"))
-
-        if not user["is_verified"]:
-            session["pending_user_id"] = user["userid"]
-            session["pending_email"] = user["email"]
-
-            flash(
-                "Please verify your email before logging in.",
-                "warning"
-            )
-            return redirect(url_for("verify"))
-
-        stored_password = user["hashpassword"]
-
-        password_valid = bcrypt.checkpw(
-            password.encode("utf-8"),
-            stored_password.encode("utf-8")
-        )
-
-        if not password_valid:
-            flash(
-                "Invalid email or password.",
-                "danger"
-            )
-            return redirect(url_for("login"))
-
-        # Create authenticated session
-        session.clear()
-
-        session["id"] = user["userid"]
-        session["username"] = user["username"]
-        session["email"] = user["email"]
-        session["role"] = user["role"]
-
-        if request.form.get("remember") == "on":
-            session.permanent = True
-
-        flash(
-            f"Welcome back, {user['username']}!",
-            "success"
-        )
-
-        return redirect(url_for("home"))
-
-    except Error:
-        app.logger.exception("Login database error")
-        flash(
-            "Something went wrong during login.",
-            "danger"
-        )
-        return redirect(url_for("login"))
-
-
-# --------------------------------------------------
-# PRODUCTS PAGE
-# --------------------------------------------------
-
-
-@app.route("/products")
-def products():
-    selected_category = request.args.get("category","").strip
-    try:
-        all_products = get_active_products()
-        categories = get_product_categories()
-
-        selected_category = request.args.get(
-            "category", ""
-        ).strip()
-
-        search_query = request.args.get(
-            "search", ""
-        ).strip().lower()
-
-        filtered_products = all_products
-
-        if selected_category:
-            filtered_products = [
-                product for product in filtered_products
-                if product["category"]
-                and product["category"].lower() == selected_category.lower()
-            ]
-
-        if search_query:
-            filtered_products = [
-                product for product in filtered_products
-                if search_query in product["name"].lower()
-                or search_query in (product["category"] or "").lower()
-            ]
-
-        return render_template(
-            "users/product.html",
-            products=filtered_products,
-            categories=categories,
-            selected_category=selected_category,
-            search_query=search_query
-        )
-
-    except Error:
-        app.logger.exception("Could not load products")
 
         flash(
             "Unable to load products right now.",
@@ -459,251 +174,83 @@ def products():
         )
 
         return render_template(
-            "users/product.html",
-            products=[],
-            categories=[],
-            selected_category="",
-            search_query=""
-        )
-
-# --------------------------------------------------
-# PRODUCT DETAILS
-# --------------------------------------------------
-
-@app.route("/product/<int:product_id>")
-def product_details(product_id):
-
-    connection = None
-    cursor = None
-
-    try:
-        connection = DatabaseConnection()
-
-        cursor = connection.cursor(dictionary=True)
-
-        cursor.execute(
-            """
-            SELECT
-                PRODUCTID AS id,
-                PRODUCTNAME AS name,
-                DESCRIPTION AS description,
-                CATEGORY AS category,
-                QUANTITY AS quantity,
-                SALEPRICE AS price,
-                IMGNAME AS image_name,
-                STOREDPATH AS image_path
-            FROM PRODUCTS
-            WHERE PRODUCTID = %s
-            AND IS_ACTIVE = TRUE
-            """,
-            (product_id,)
-        )
-
-        product = cursor.fetchone()
-
-        if not product:
-            flash("Product not found.", "warning")
-            return redirect(url_for("products"))
-
-        return render_template(
-            "user/product_details.html",
-            product=product
-        )
-
-    except Error:
-        app.logger.exception("Could not load product details")
-
-        flash(
-            "Unable to load product details.",
-            "danger"
-        )
-
-        return redirect(url_for("products"))
-
-    finally:
-        if cursor:
-            cursor.close()
-
-        if connection:
-            connection.close()
-
-
-# --------------------------------------------------
-# LOGOUT
-# --------------------------------------------------
-
-@app.route("/logout")
-def logout():
-
-    session.clear()
-
-    flash(
-        "You have been logged out successfully.",
-        "success"
-    )
-
-    return redirect(url_for("home"))
-
-
-# --------------------------------------------------
-# RUN APPLICATION
-# --------------------------------------------------
-
-if __name__ == "__main__":
-
-    print(createTables())
-
-    app.run(
-        host="0.0.0.0",
-        port=5000,
-        debug=True
-    )
-
-import os
-import re
-import smtplib
-from pathlib import Path
-from datetime import timedelta
-
-import bcrypt
-from dotenv import load_dotenv
-from flask import (
-    Flask,
-    flash,
-    redirect,
-    render_template,
-    request,
-    session,
-    url_for
-)
-from mysql.connector import Error, IntegrityError
-
-from database.tables import createTables
-from database.utilsDB import (
-    AuthQueries,
-    get_active_products,
-    get_product_categories,
-    get_product_by_id
-)
-from utils import (
-    send_verification_email,
-    generate_otp,
-    otp_hash
-)
-
-
-# --------------------------------------------------
-# FLASK CONFIGURATION
-# --------------------------------------------------
-
-load_dotenv(Path(__file__).with_name(".env"))
-
-app = Flask(__name__)
-
-app.secret_key = os.getenv("SECRET_KEY")
-
-if not app.secret_key:
-    raise RuntimeError(
-        "Set SECRET_KEY in .env before starting the app."
-    )
-
-app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
-app.config["SESSION_COOKIE_HTTPONLY"] = True
-app.config["PERMANENT_SESSION_LIFETIME"] = timedelta(days=7)
-
-# Product image folder
-(
-    Path(app.static_folder) / "images" / "products"
-).mkdir(parents=True, exist_ok=True)
-
-
-# --------------------------------------------------
-# HOME PAGE
-# --------------------------------------------------
-
-@app.route("/")
-def home():
-    try:
-        featured_products = get_active_products()
-
-        return render_template(
-            "home.html",
-            featured_products=featured_products[:4]
-        )
-
-    except Error:
-        app.logger.exception("Error loading homepage products")
-        flash("Unable to load products right now.", "danger")
-
-        return render_template(
             "home.html",
             featured_products=[]
         )
 
 
-# --------------------------------------------------
-# SEND REGISTRATION OTP
-# --------------------------------------------------
+# ==================================================
+# REGISTRATION OTP HELPER
+# ==================================================
 
 def send_registration_code(user_id, email):
 
     otp = generate_otp()
 
     try:
+
         saved = AuthQueries.saveVerificationCode(
             user_id,
             otp_hash(user_id, otp)
         )
 
-    except Error:
-        app.logger.exception(
-            "Could not save Registration OTP"
-        )
-        flash("Could not save the verification code.", "danger")
-        return False
+        if not saved:
 
-    if not saved:
-        flash(
-            "Please wait before requesting another code.",
-            "warning"
-        )
-        return False
+            flash(
+                "Please wait before requesting another verification code.",
+                "warning"
+            )
 
-    try:
+            return False
+
         send_verification_email(email, otp)
 
-    except smtplib.SMTPAuthenticationError:
-        app.logger.exception("Gmail rejected SMTP login")
         flash(
-            "Gmail rejected the login. Check your App Password.",
-            "danger"
-        )
-        return False
-
-    except (KeyError, RuntimeError, ValueError):
-        app.logger.exception("Invalid email configuration")
-        flash(
-            "Please check SMTP settings in your .env file.",
-            "danger"
-        )
-        return False
-
-    except OSError:
-        app.logger.exception("Could not send registration OTP")
-        flash("Email delivery failed. Please try again.", "danger")
-        return False
-
-    else:
-        flash(
-            "We sent a six-digit verification code to your email.",
+            "A six-digit verification code has been sent to your email.",
             "success"
         )
+
         return True
 
+    except smtplib.SMTPAuthenticationError:
 
-# --------------------------------------------------
+        app.logger.exception(
+            "SMTP authentication failed"
+        )
+
+        flash(
+            "Email service rejected the login. Check your App Password.",
+            "danger"
+        )
+
+    except (KeyError, RuntimeError, ValueError):
+
+        app.logger.exception(
+            "Email configuration error"
+        )
+
+        flash(
+            "Please check your email settings in the .env file.",
+            "danger"
+        )
+
+    except (OSError, Error):
+
+        app.logger.exception(
+            "Could not send or save registration OTP"
+        )
+
+        flash(
+            "Unable to send the verification code. Please try again.",
+            "danger"
+        )
+
+    return False
+
+
+# ==================================================
 # REGISTER
-# --------------------------------------------------
+# ==================================================
 
 @app.route("/register", methods=["GET", "POST"])
 def register():
@@ -716,39 +263,75 @@ def register():
     phone = request.form.get("phone", "").strip()
 
     password = request.form.get("password", "")
-    confirm_password = request.form.get("confirm_password", "")
+    confirm_password = request.form.get(
+        "confirm_password",
+        ""
+    )
 
-    if not name or not email or not password:
-        flash("Please fill in all required fields.", "danger")
+    if (
+        not name
+        or not email
+        or not password
+        or not confirm_password
+    ):
+
+        flash(
+            "Please fill in all required fields.",
+            "danger"
+        )
+
         return redirect(url_for("register"))
 
-    if not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", email):
-        flash("Please enter a valid email address.", "danger")
+    if not re.fullmatch(
+        r"[^@\s]+@[^@\s]+\.[^@\s]+",
+        email
+    ):
+
+        flash(
+            "Please enter a valid email address.",
+            "danger"
+        )
+
         return redirect(url_for("register"))
 
     if len(password) < 8:
+
         flash(
             "Password must contain at least 8 characters.",
             "warning"
         )
+
         return redirect(url_for("register"))
 
     if password != confirm_password:
-        flash("Passwords do not match.", "danger")
+
+        flash(
+            "Passwords do not match.",
+            "danger"
+        )
+
         return redirect(url_for("register"))
 
     if request.form.get("terms") != "on":
-        flash("Please accept the Terms & Conditions.", "warning")
+
+        flash(
+            "Please accept the Terms & Conditions.",
+            "warning"
+        )
+
         return redirect(url_for("register"))
 
     try:
+
         existing_user = AuthQueries.getUserData(email)
 
         if existing_user:
+
             flash(
                 "An account with this email already exists.",
                 "warning"
             )
+
             return redirect(url_for("register"))
 
         password_hash = bcrypt.hashpw(
@@ -763,32 +346,51 @@ def register():
             password_hash
         )
 
+        if not user_id:
+
+            flash(
+                "Unable to create your account. Please try again.",
+                "danger"
+            )
+
+            return redirect(url_for("register"))
+
         session["pending_user_id"] = user_id
         session["pending_email"] = email
 
-        send_registration_code(user_id, email)
+        send_registration_code(
+            user_id,
+            email
+        )
 
         return redirect(url_for("verify"))
 
     except IntegrityError:
+
         flash(
             "This email address is already registered.",
             "warning"
         )
+
         return redirect(url_for("register"))
 
     except Error:
-        app.logger.exception("Registration database error")
+
+        app.logger.exception(
+            "Registration database error"
+        )
+
         flash(
             "Something went wrong during registration.",
             "danger"
         )
+
         return redirect(url_for("register"))
 
 
-# --------------------------------------------------
+# ==================================================
 # EMAIL VERIFICATION
-# --------------------------------------------------
+# ==================================================
 
 @app.route("/verify", methods=["GET", "POST"])
 def verify():
@@ -797,13 +399,16 @@ def verify():
     email = session.get("pending_email")
 
     if not user_id or not email:
+
         flash(
             "Please register first to verify your email.",
             "warning"
         )
+
         return redirect(url_for("register"))
 
     if request.method == "GET":
+
         return render_template(
             "verify.html",
             email=email
@@ -812,19 +417,23 @@ def verify():
     otp = request.form.get("otp", "").strip()
 
     if not re.fullmatch(r"\d{6}", otp):
+
         flash(
             "Enter a valid six-digit verification code.",
             "danger"
         )
+
         return redirect(url_for("verify"))
 
     try:
+
         verified = AuthQueries.verifyCode(
             user_id,
             otp_hash(user_id, otp)
         )
 
         if verified:
+
             session.clear()
 
             flash(
@@ -842,17 +451,22 @@ def verify():
         return redirect(url_for("verify"))
 
     except Error:
-        app.logger.exception("OTP verification failed")
+
+        app.logger.exception(
+            "OTP verification failed"
+        )
+
         flash(
             "Unable to verify your email right now.",
             "danger"
         )
+
         return redirect(url_for("verify"))
 
 
-# --------------------------------------------------
+# ==================================================
 # RESEND VERIFICATION OTP
-# --------------------------------------------------
+# ==================================================
 
 @app.route("/resend-verification", methods=["POST"])
 def resend_verification():
@@ -861,20 +475,25 @@ def resend_verification():
     email = session.get("pending_email")
 
     if not user_id or not email:
+
         flash(
             "Your verification session has expired.",
             "warning"
         )
+
         return redirect(url_for("register"))
 
-    send_registration_code(user_id, email)
+    send_registration_code(
+        user_id,
+        email
+    )
 
     return redirect(url_for("verify"))
 
 
-# --------------------------------------------------
+# ==================================================
 # LOGIN
-# --------------------------------------------------
+# ==================================================
 
 @app.route("/login", methods=["GET", "POST"])
 def login():
@@ -882,34 +501,49 @@ def login():
     if request.method == "GET":
         return render_template("login.html")
 
-    email = request.form.get("email", "").strip().lower()
-    password = request.form.get("password", "")
+    email = request.form.get(
+        "email",
+        ""
+    ).strip().lower()
+
+    password = request.form.get(
+        "password",
+        ""
+    )
 
     if not email or not password:
+
         flash(
             "Please enter your email and password.",
             "warning"
         )
+
         return redirect(url_for("login"))
 
     try:
+
         user = AuthQueries.getUserData(email)
 
         if not user:
+
             flash(
                 "Invalid email or password.",
                 "danger"
             )
+
             return redirect(url_for("login"))
 
         if not user["is_active"]:
+
             flash(
                 "Your account is currently inactive.",
                 "danger"
             )
+
             return redirect(url_for("login"))
 
         if not user["is_verified"]:
+
             session["pending_user_id"] = user["userid"]
             session["pending_email"] = user["email"]
 
@@ -917,20 +551,21 @@ def login():
                 "Please verify your email before logging in.",
                 "warning"
             )
-            return redirect(url_for("verify"))
 
-        stored_password = user["hashpassword"]
+            return redirect(url_for("verify"))
 
         password_valid = bcrypt.checkpw(
             password.encode("utf-8"),
-            stored_password.encode("utf-8")
+            user["hashpassword"].encode("utf-8")
         )
 
         if not password_valid:
+
             flash(
                 "Invalid email or password.",
                 "danger"
             )
+
             return redirect(url_for("login"))
 
         session.clear()
@@ -951,30 +586,233 @@ def login():
         return redirect(url_for("products"))
 
     except Error:
-        app.logger.exception("Login database error")
+
+        app.logger.exception(
+            "Login database error"
+        )
+
         flash(
             "Something went wrong during login.",
             "danger"
         )
+
         return redirect(url_for("login"))
 
 
-# --------------------------------------------------
-# PRODUCTS PAGE
-# --------------------------------------------------
+# ==================================================
+# FORGOT PASSWORD
+# ==================================================
+
+@app.route("/forgot-password", methods=["GET", "POST"])
+def forgot_password():
+
+    if request.method == "GET":
+        return render_template("forgot_password.html")
+
+    email = request.form.get("email", "").strip().lower()
+
+    if not email:
+        flash("Please enter your registered email.", "warning")
+        return redirect(url_for("forgot_password"))
+
+    if not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", email):
+        flash("Please enter a valid email address.", "danger")
+        return redirect(url_for("forgot_password"))
+
+    try:
+        user = AuthQueries.getUserData(email)
+
+        # Do not disclose whether an email is registered.
+        if (
+            not user
+            or not user["is_active"]
+            or not user["is_verified"]
+            or user["role"] != "USER"
+        ):
+            flash(
+                "If the account is eligible, a reset OTP will be sent.",
+                "info"
+            )
+            return redirect(url_for("forgot_password"))
+
+        user_id = user["userid"]
+        otp = generate_otp()
+        hashed_otp = otp_hash(user_id, otp)
+
+        saved = AuthQueries.savePasswordResetCode(
+            user_id,
+            hashed_otp
+        )
+
+        if not saved:
+            flash(
+                "Please wait before requesting another reset OTP.",
+                "warning"
+            )
+            return redirect(url_for("forgot_password"))
+
+        try:
+            send_password_reset_email(email, otp)
+        except Exception:
+            app.logger.exception(
+                "Password reset email could not be sent"
+            )
+            flash(
+                "Unable to send the reset email. Please try again later.",
+                "danger"
+            )
+            return redirect(url_for("forgot_password"))
+
+        session["reset_user_id"] = user_id
+        session["reset_email"] = email
+
+        flash(
+            "A six-digit password reset OTP has been sent to your email.",
+            "success"
+        )
+
+        return redirect(url_for("reset_password"))
+
+    except Error:
+        app.logger.exception("Forgot password database error")
+        flash(
+            "Something went wrong. Please try again.",
+            "danger"
+        )
+        return redirect(url_for("forgot_password"))
+
+    except RuntimeError:
+        app.logger.exception("Password reset configuration error")
+        flash(
+            "Email configuration is incomplete. Check your .env file.",
+            "danger"
+        )
+        return redirect(url_for("forgot_password"))
+
+
+# ==================================================
+# RESET PASSWORD
+# ==================================================
+
+
+@app.route("/reset-password", methods=["GET", "POST"])
+def reset_password():
+
+    user_id = session.get("reset_user_id")
+    email = session.get("reset_email")
+
+    if not user_id or not email:
+        flash(
+            "Please request a password reset OTP first.",
+            "warning"
+        )
+        return redirect(url_for("forgot_password"))
+
+    if request.method == "GET":
+        return render_template(
+            "reset_password.html",
+            email=email
+        )
+
+    otp = request.form.get("otp", "").strip()
+    new_password = request.form.get("new_password", "")
+    confirm_password = request.form.get("confirm_password", "")
+
+    if not re.fullmatch(r"\d{6}", otp):
+        flash("Enter a valid six-digit OTP.", "danger")
+        return redirect(url_for("reset_password"))
+
+    if len(new_password) < 8:
+        flash(
+            "Password must contain at least 8 characters.",
+            "warning"
+        )
+        return redirect(url_for("reset_password"))
+
+    if new_password != confirm_password:
+        flash("Passwords do not match.", "danger")
+        return redirect(url_for("reset_password"))
+
+    try:
+        password_hash = bcrypt.hashpw(
+            new_password.encode("utf-8"),
+            bcrypt.gensalt()
+        ).decode("utf-8")
+
+        result = AuthQueries.resetPassword(
+            user_id,
+            otp_hash(user_id, otp),
+            password_hash
+        )
+
+        if result == "success":
+            session.pop("reset_user_id", None)
+            session.pop("reset_email", None)
+
+            flash(
+                "Password reset successfully. Please login with your new password.",
+                "success"
+            )
+            return redirect(url_for("login"))
+
+        if result == "invalid":
+            flash(
+                "Incorrect OTP. Please check and try again.",
+                "danger"
+            )
+        else:
+            flash(
+                "OTP expired or maximum attempts reached. Request a new OTP.",
+                "warning"
+            )
+
+        return redirect(url_for("reset_password"))
+
+    except Error as e:
+        app.logger.exception("Password reset database error")
+
+        print("\n========== RESET PASSWORD ERROR ==========")
+        print("MySQL Error:", repr(e))
+        print("===========================================\n")
+
+        flash(
+            f"Database error: {str(e)}",
+            "danger"
+        )
+        return redirect(url_for("reset_password"))
+
+    except Exception as e:
+        app.logger.exception("Password reset failed")
+
+        print("\n========== RESET PASSWORD ERROR ==========")
+        print("Error:", repr(e))
+        print("===========================================\n")
+
+        flash(
+            "Unable to reset password. Please try again.",
+            "danger"
+        )
+        return redirect(url_for("reset_password"))
+
+# ==================================================
+# PRODUCTS
+# ==================================================
 
 @app.route("/products")
 def products():
 
     selected_category = request.args.get(
-        "category", ""
+        "category",
+        ""
     ).strip()
 
     search_query = request.args.get(
-        "search", ""
+        "search",
+        ""
     ).strip()
 
     try:
+
         filtered_products = get_active_products(
             category=selected_category,
             search=search_query
@@ -983,15 +821,19 @@ def products():
         categories = get_product_categories()
 
         return render_template(
-            "users/product.html",
+            "user/product.html",
             products=filtered_products,
             categories=categories,
             selected_category=selected_category,
-            search_query=search_query
+            search_query=search_query,
+            catalog_unavailable=False
         )
 
     except Error:
-        app.logger.exception("Could not load products")
+
+        app.logger.exception(
+            "Could not load products"
+        )
 
         flash(
             "Unable to load products right now.",
@@ -999,35 +841,71 @@ def products():
         )
 
         return render_template(
-            "users/product.html",
+            "user/product.html",
             products=[],
             categories=[],
             selected_category=selected_category,
-            search_query=search_query
+            search_query=search_query,
+            catalog_unavailable=True
         )
 
 
-# --------------------------------------------------
+# ==================================================
 # PRODUCT DETAILS
-# --------------------------------------------------
+# ==================================================
 
 @app.route("/product/<int:product_id>")
 def product_details(product_id):
 
     try:
+
         product = get_product_by_id(product_id)
 
         if not product:
-            flash("Product not found.", "warning")
+
+            flash(
+                "Product not found.",
+                "warning"
+            )
+
             return redirect(url_for("products"))
+
+        if session.get("id"):
+
+            session.setdefault(
+                "cart_token",
+                secrets.token_urlsafe(32)
+            )
+
+            session.setdefault(
+                "wishlist_token",
+                secrets.token_urlsafe(32)
+            )
+
+        cart = session.get("cart", {})
+
+        cart_quantity = int(
+            cart.get(str(product_id), 0)
+        )
+
+        remaining_to_add = max(
+            0,
+            int(product["quantity"]) - cart_quantity
+        )
 
         return render_template(
             "user/product_details.html",
-            product=product
+            product=product,
+            cart_token=session.get("cart_token", ""),
+            cart_quantity=cart_quantity,
+            remaining_to_add=remaining_to_add
         )
 
-    except Error:
-        app.logger.exception("Could not load product details")
+    except (Error, ValueError, TypeError):
+
+        app.logger.exception(
+            "Could not load product details"
+        )
 
         flash(
             "Unable to load product details.",
@@ -1037,23 +915,247 @@ def product_details(product_id):
         return redirect(url_for("products"))
 
 
-
-import secrets
-#--------------------------------------------------
-# ADD TO CART AND VIEW CART
-#--------------------------------------------------
-
+# ==================================================
+# ADD TO CART
+# ==================================================
 @app.route("/cart/add/<int:product_id>", methods=["POST"])
 def add_to_cart(product_id):
 
-    # Check user login
     if not session.get("id"):
-        flash("Login to add products to your cart.", "info")
+        flash("Please login to add products to your cart.", "info")
         return redirect(url_for("login"))
 
-    # Verify CSRF token
     expected_token = session.get("cart_token")
     submitted_token = request.form.get("cart_token", "")
+
+    if (
+        not expected_token
+        or not submitted_token
+        or not secrets.compare_digest(expected_token, submitted_token)
+    ):
+        abort(400)
+
+    try:
+        product = get_product_by_id(product_id)
+
+        if not product:
+            flash("Product is no longer available.", "warning")
+            return redirect(url_for("products"))
+
+        if product.get("price") is None:
+            flash("Product price is unavailable.", "warning")
+            return redirect(url_for("product_details", product_id=product_id))
+
+        stock = int(product.get("quantity") or 0)
+
+        if stock <= 0:
+            flash("This product is out of stock.", "warning")
+            return redirect(url_for("product_details", product_id=product_id))
+
+        cart = session.get("cart", {})
+        if not isinstance(cart, dict):
+            cart = {}
+
+        product_key = str(product_id)
+        current_quantity = int(cart.get(product_key, 0))
+
+        if current_quantity >= stock:
+            flash("Maximum available stock reached.", "warning")
+            return redirect(url_for("product_details", product_id=product_id))
+
+        cart[product_key] = current_quantity + 1
+        session["cart"] = cart
+        session.modified = True
+
+        flash(f"{product['name']} added to your cart.", "success")
+        return redirect(url_for("view_cart"))
+
+    except (Error, ValueError, TypeError):
+        app.logger.exception("Add to cart failed")
+        flash("Unable to add this product. Please try again.", "danger")
+        return redirect(url_for("products"))
+
+# ==================================================
+# VIEW CART
+# ==================================================
+@app.route("/cart")
+def view_cart():
+
+    if not session.get("id"):
+        flash("Please login to view your cart.", "info")
+        return redirect(url_for("login"))
+
+    cart = session.get("cart", {})
+    if not isinstance(cart, dict):
+        cart = {}
+
+    items = []
+    total = Decimal("0.00")
+
+    try:
+        for product_key, quantity_value in list(cart.items()):
+
+            try:
+                product_id = int(product_key)
+                quantity = int(quantity_value)
+            except (ValueError, TypeError):
+                cart.pop(product_key, None)
+                continue
+
+            if quantity <= 0:
+                cart.pop(product_key, None)
+                continue
+
+            product = get_product_by_id(product_id)
+
+            if not product:
+                cart.pop(product_key, None)
+                continue
+
+            stock = int(product.get("quantity") or 0)
+            price_value = product.get("price")
+
+            available = (
+                price_value is not None
+                and stock > 0
+                and quantity <= stock
+            )
+
+            price = Decimal(str(price_value or "0")).quantize(
+                Decimal("0.01")
+            )
+
+            subtotal = price * quantity if available else Decimal("0.00")
+
+            if available:
+                total += subtotal
+
+            items.append({
+                "id": product["id"],
+                "name": product["name"],
+                "quantity": quantity,
+                "price": price,
+                "subtotal": subtotal,
+                "image_name": product.get("image_name"),
+                "image_path": product.get("image_path"),
+                "image_filename": product_image_filename(product),
+                "available": available
+            })
+
+        session["cart"] = cart
+        session.modified = True
+
+    except (Error, ValueError, TypeError):
+        app.logger.exception("Could not load cart")
+        flash("Unable to load your cart. Please try again.", "danger")
+        return redirect(url_for("products"))
+
+    cart_count = sum(int(quantity) for quantity in cart.values())
+
+    return render_template(
+        "user/cart.html",
+        items=items,
+        total=total,
+        cart_count=cart_count
+    )
+
+# ==================================================
+# UPDATE CART QUANTITY
+# ==================================================
+@app.route("/cart/update/<int:product_id>", methods=["POST"])
+def update_cart(product_id):
+
+    if not session.get("id"):
+        flash("Please login to update your cart.", "info")
+        return redirect(url_for("login"))
+
+    expected_token = session.get("cart_token")
+    submitted_token = request.form.get("cart_token", "")
+
+    if (
+        not expected_token
+        or not submitted_token
+        or not secrets.compare_digest(expected_token, submitted_token)
+    ):
+        abort(400)
+
+    action = request.form.get("action", "")
+
+    if action not in ("increase", "decrease", "remove"):
+        abort(400)
+
+    cart = session.get("cart", {})
+    if not isinstance(cart, dict):
+        cart = {}
+
+    product_key = str(product_id)
+    current_quantity = int(cart.get(product_key, 0))
+
+    if current_quantity <= 0:
+        flash("Product not found in your cart.", "warning")
+        return redirect(url_for("view_cart"))
+
+    if action == "remove":
+        cart.pop(product_key, None)
+        flash("Product removed from your cart.", "info")
+
+    elif action == "decrease":
+        if current_quantity > 1:
+            cart[product_key] = current_quantity - 1
+            flash("Cart quantity decreased.", "success")
+        else:
+            cart.pop(product_key, None)
+            flash("Product removed from your cart.", "info")
+
+    elif action == "increase":
+        try:
+            product = get_product_by_id(product_id)
+
+            if not product:
+                cart.pop(product_key, None)
+                flash("Product is no longer available.", "warning")
+
+            elif current_quantity + 1 > int(product.get("quantity") or 0):
+                flash("Maximum available stock reached.", "warning")
+
+            else:
+                cart[product_key] = current_quantity + 1
+                flash("Cart quantity increased.", "success")
+
+        except (Error, ValueError, TypeError):
+            app.logger.exception("Cart quantity update failed")
+            flash("Unable to update cart quantity.", "danger")
+
+    session["cart"] = cart
+    session.modified = True
+
+    return redirect(url_for("view_cart"))
+
+# ==================================================
+# TOGGLE WISHLIST
+# ==================================================
+
+@app.route(
+    "/wishlist/toggle/<int:product_id>",
+    methods=["POST"]
+)
+def toggle_wishlist(product_id):
+
+    if not session.get("id"):
+
+        flash(
+            "Login to manage your wishlist.",
+            "info"
+        )
+
+        return redirect(url_for("login"))
+
+    expected_token = session.get("wishlist_token")
+
+    submitted_token = request.form.get(
+        "wishlist_token",
+        ""
+    )
 
     if (
         not expected_token
@@ -1065,132 +1167,108 @@ def add_to_cart(product_id):
     ):
         abort(400)
 
-    # Fetch product from database
     try:
+
         product = get_product_by_id(product_id)
 
+        if product is None:
+            abort(404)
+
+        wishlist = session.get("wishlist", [])
+
+        product_key = str(product_id)
+
+        if product_key in wishlist:
+
+            wishlist.remove(product_key)
+
+            flash(
+                "Product removed from wishlist.",
+                "info"
+            )
+
+        else:
+
+            wishlist.append(product_key)
+
+            flash(
+                f"{product['name']} added to wishlist.",
+                "success"
+            )
+
+        session["wishlist"] = wishlist
+        session.modified = True
+
     except Error:
+
         app.logger.exception(
-            "Could not load product %s for the cart",
-            product_id
+            "Wishlist update failed"
         )
 
         flash(
-            "Could not add the product. Please try again.",
+            "Unable to update wishlist.",
             "danger"
         )
 
-        return redirect(
-            url_for("product_details", product_id=product_id)
-        )
-
-    # Check product availability
-    if product is None:
-        abort(404)
-
-    if product["price"] is None:
-        flash(
-            "This product does not have a price yet.",
-            "warning"
-        )
-
-        return redirect(
-            url_for("product_details", product_id=product_id)
-        )
-
-    # Get existing cart from session
-    cart = session.get("cart", {})
-
-    product_key = str(product_id)
-
-    # Increase product quantity
-    quantity = cart.get(product_key, 0) + 1
-
-    # Check available stock
-    if quantity > product["quantity"]:
-        flash(
-            "There is not enough stock to add another unit.",
-            "warning"
-        )
-
-        return redirect(
-            url_for("product_details", product_id=product_id)
-        )
-
-    # Update cart
-    cart[product_key] = quantity
-
-    # Reassign cart to session
-    session["cart"] = cart   
-    session.modified = True
-
-    flash(
-        f"{product['name']} added to cart.",
-        "success"
+    return redirect(
+        request.referrer or url_for("products")
     )
 
-    return redirect(url_for("view_cart"))
 
-# View Cart
-@app.route("/cart")
-def view_cart():
+# ==================================================
+# VIEW WISHLIST
+# ==================================================
 
-    # Login Check
+@app.route("/wishlist")
+def view_wishlist():
+
     if not session.get("id"):
-        flash("Login to view your cart.", "info")
+
+        flash(
+            "Login to view your wishlist.",
+            "info"
+        )
+
         return redirect(url_for("login"))
 
-    cart = session.get("cart", {})
-    items = []
-    total = Decimal("0.00")
+    wishlist_items = []
 
     try:
-        for product_key, quantity in cart.items():
 
-            product = get_product_by_id(int(product_key))
+        for product_key in session.get(
+            "wishlist",
+            []
+        ):
 
-            # Product availability and stock validation
-            if (
-                product is None
-                or product["price"] is None
-                or quantity > product["quantity"]
-            ):
-                items.append({
-                    "name": product["name"] if product else "Unavailable product",
-                    "quantity": quantity,
-                    "available": False
-                })
-                continue
-
-            # Price calculation
-            price = Decimal(str(product["price"])).quantize(
-                Decimal("0.01")
+            product = get_product_by_id(
+                int(product_key)
             )
 
-            subtotal = price * quantity
-            total += subtotal
+            if product:
+                wishlist_items.append(product)
 
-            items.append({
-                "name": product["name"],
-                "quantity": quantity,
-                "price": price,
-                "subtotal": subtotal,
-                "available": True
-            }) #Sir told upto here
+    except (Error, ValueError, TypeError):
 
-    except Exception:
-        app.logger.exception("Could not load cart products.")
-        flash("Something went wrong while loading your cart.", "danger")
+        app.logger.exception(
+            "Could not load wishlist"
+        )
+
+        flash(
+            "Unable to load wishlist.",
+            "danger"
+        )
+
         return redirect(url_for("home"))
 
     return render_template(
-        "user/cart.html",
-        items=items,
-        total=total
+        "user/wishlist.html",
+        wishlist_items=wishlist_items
     )
-# --------------------------------------------------
+
+
+# ==================================================
 # LOGOUT
-# --------------------------------------------------
+# ==================================================
 
 @app.route("/logout")
 def logout():
@@ -1205,17 +1283,30 @@ def logout():
     return redirect(url_for("home"))
 
 
-# --------------------------------------------------
+# ==================================================
 # RUN APPLICATION
-# --------------------------------------------------
+# ==================================================
 
 if __name__ == "__main__":
 
-    print(createTables())
+    try:
 
-    app.run(
-        host="127.0.0.1",
-        port=5000,
-        debug=True,
-        use_reloader=False
-    )
+        print(createTables())
+
+        app.run(
+            host="127.0.0.1",
+            port=5000,
+            debug=True,
+            use_reloader=False
+        )
+
+    except Error:
+
+        app.logger.exception(
+            "Database initialization failed"
+        )
+
+        print(
+            "Unable to initialize the database. "
+            "Please check your MySQL connection."
+        )

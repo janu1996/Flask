@@ -5,15 +5,21 @@
 
 {% block content %}
 
-<!-- HERO SECTION -->
+<!-- ==========================================
+     HERO SECTION
+========================================== -->
+
 <section class="nx-hero">
+
     <div class="nx-hero-shape nx-shape-a"></div>
     <div class="nx-hero-shape nx-shape-b"></div>
 
     <div class="container position-relative">
+
         <div class="row align-items-center gy-5">
 
             <div class="col-lg-6 nx-hero-copy">
+
                 <span class="nx-overline">
                     <span></span> THE JOY OF FINDING SOMETHING NEW
                 </span>
@@ -26,19 +32,26 @@
                 </p>
 
                 <div class="nx-hero-actions">
+
                     <a href="{{ url_for('products') }}"
                        class="btn nx-btn nx-btn-light">
+
                         Start exploring
                         <i class="bi bi-arrow-up-right"></i>
+
                     </a>
 
                     <a href="#categories" class="nx-quiet-link">
+
                         Browse categories
                         <i class="bi bi-arrow-down-right"></i>
+
                     </a>
+
                 </div>
 
                 <div class="nx-hero-note">
+
                     <span class="nx-note-icon">
                         <i class="bi bi-sparkles"></i>
                     </span>
@@ -47,10 +60,13 @@
                         <strong>A fresh take on online shopping</strong>
                         <small>Discover more of what you love.</small>
                     </span>
+
                 </div>
+
             </div>
 
             <div class="col-lg-6">
+
                 <div class="nx-hero-visual">
 
                     <div class="nx-visual-backdrop"></div>
@@ -87,24 +103,34 @@
                     <span class="nx-visual-spark nx-spark-two">✦</span>
 
                 </div>
+
             </div>
 
         </div>
     </div>
 
     <div class="container nx-hero-footer">
+
         <span>CURATED FOR YOUR EVERYDAY</span>
+
         <span class="nx-footer-rule"></span>
+
         <span>
             SCROLL TO EXPLORE
             <i class="bi bi-arrow-down"></i>
         </span>
+
     </div>
+
 </section>
 
 
-<!-- BENEFITS SECTION -->
+<!-- ==========================================
+     BENEFITS SECTION
+========================================== -->
+
 <section class="nx-benefits">
+
     <div class="container">
 
         <div class="row g-3">
@@ -138,11 +164,16 @@
             </div>
 
         </div>
+
     </div>
+
 </section>
 
 
-<!-- CATEGORIES SECTION -->
+<!-- ==========================================
+     CATEGORIES SECTION
+========================================== -->
+
 <section class="nx-section" id="categories">
 
     <div class="container">
@@ -150,6 +181,7 @@
         <div class="nx-section-head">
 
             <div>
+
                 <span class="nx-section-label">
                     A LITTLE BIT OF EVERYTHING
                 </span>
@@ -158,6 +190,7 @@
                     What are you<br>
                     <em>in the mood for?</em>
                 </h2>
+
             </div>
 
             <p>
@@ -169,8 +202,11 @@
 
         <div class="row g-4">
 
+            <!-- ELECTRONICS -->
+
             <div class="col-6 col-lg-3">
-                <a href="{{ url_for('products') }}"
+
+                <a href="{{ url_for('products', category='Electronics') }}"
                    class="nx-category nx-category-purple">
 
                     <span class="nx-category-number">01</span>
@@ -187,11 +223,15 @@
                     </span>
 
                 </a>
+
             </div>
 
 
+            <!-- FASHION -->
+
             <div class="col-6 col-lg-3">
-                <a href="{{ url_for('products') }}"
+
+                <a href="{{ url_for('products', category='Fashion') }}"
                    class="nx-category nx-category-coral">
 
                     <span class="nx-category-number">02</span>
@@ -208,11 +248,15 @@
                     </span>
 
                 </a>
+
             </div>
 
 
+            <!-- HOME & LIVING -->
+
             <div class="col-6 col-lg-3">
-                <a href="{{ url_for('products') }}"
+
+                <a href="{{ url_for('products', category='Home & Living') }}"
                    class="nx-category nx-category-green">
 
                     <span class="nx-category-number">03</span>
@@ -229,11 +273,15 @@
                     </span>
 
                 </a>
+
             </div>
 
 
+            <!-- ACCESSORIES -->
+
             <div class="col-6 col-lg-3">
-                <a href="{{ url_for('products') }}"
+
+                <a href="{{ url_for('products', category='Accessories') }}"
                    class="nx-category nx-category-blue">
 
                     <span class="nx-category-number">04</span>
@@ -250,14 +298,20 @@
                     </span>
 
                 </a>
+
             </div>
 
         </div>
+
     </div>
+
 </section>
 
 
-<!-- FEATURED PRODUCTS SECTION -->
+<!-- ==========================================
+     FEATURED PRODUCTS SECTION
+========================================== -->
+
 <section class="nx-section nx-featured" id="featured">
 
     <div class="container">
@@ -265,6 +319,7 @@
         <div class="nx-section-head nx-featured-head">
 
             <div>
+
                 <span class="nx-section-label">
                     A FEW GOOD FINDS
                 </span>
@@ -272,11 +327,14 @@
                 <h2>
                     Picked with <em>you in mind.</em>
                 </h2>
+
             </div>
 
             <a href="{{ url_for('products') }}" class="nx-view-link">
+
                 See everything
                 <i class="bi bi-arrow-up-right"></i>
+
             </a>
 
         </div>
@@ -290,10 +348,13 @@
 
                 <div class="nx-product-card h-100">
 
-                    <!-- PRODUCT IMAGE -->
-                    <div class="nx-product-art nx-product-art-{{ loop.index }}">
+                    <!-- PRODUCT IMAGE AREA -->
+
+                    <div class="nx-product-art nx-product-art-{{ loop.index }}"
+                         style="position:relative;">
 
                         <span class="nx-product-tag">
+
                             {% if loop.first %}
                                 BEST LOVED
                             {% elif loop.last %}
@@ -301,44 +362,117 @@
                             {% else %}
                                 NEXORA PICK
                             {% endif %}
+
                         </span>
 
-                        {% if product.image_name %}
+
+                        <!-- PRODUCT IMAGE -->
+
+                        {% set image_filename = product_image_filename(product) %}
+
+                        {% if image_filename %}
 
                             <img
-                                src="{{ url_for(
-                                    'static',
-                                    filename='images/products/' ~ product.image_name
-                                ) }}"
+                                src="{{ url_for('static', filename=image_filename) }}"
                                 alt="{{ product.name }}"
                                 loading="lazy"
                                 style="
-                                    width: 100%;
-                                    height: 220px;
-                                    object-fit: contain;
-                                    padding: 15px;
+                                    width:100%;
+                                    height:220px;
+                                    object-fit:contain;
+                                    padding:15px;
+                                "
+                                onerror="
+                                    this.style.display='none';
+                                    this.nextElementSibling.style.display='flex';
                                 "
                             >
 
+                            <div
+                                class="nx-product-image-fallback"
+                                style="
+                                    display:none;
+                                    width:100%;
+                                    height:220px;
+                                    align-items:center;
+                                    justify-content:center;
+                                ">
+
+                                <i class="bi bi-box-seam"></i>
+
+                            </div>
+
                         {% else %}
 
-                            <i class="bi bi-box-seam"></i>
+                            <div
+                                class="nx-product-image-fallback"
+                                style="
+                                    display:flex;
+                                    width:100%;
+                                    height:220px;
+                                    align-items:center;
+                                    justify-content:center;
+                                ">
+
+                                <i class="bi bi-box-seam"></i>
+
+                            </div>
 
                         {% endif %}
 
-                        <button
-                            class="nx-wish"
-                            type="button"
-                            aria-label="Add to wishlist">
 
-                            <i class="bi bi-heart"></i>
+                        <!-- WISHLIST BUTTON -->
 
-                        </button>
+                        {% if session.get('id') %}
+
+                            <form
+                                action="{{ url_for('toggle_wishlist', product_id=product.id) }}"
+                                method="POST"
+                                class="nx-wishlist-form">
+
+                                <input
+                                    type="hidden"
+                                    name="wishlist_token"
+                                    value="{{ session.get('wishlist_token', '') }}"
+                                >
+
+                                <button
+                                    class="nx-wish"
+                                    type="submit"
+                                    aria-label="Toggle wishlist">
+
+                                    {% if product.id|string in session.get('wishlist', []) %}
+
+                                        <i class="bi bi-heart-fill"></i>
+
+                                    {% else %}
+
+                                        <i class="bi bi-heart"></i>
+
+                                    {% endif %}
+
+                                </button>
+
+                            </form>
+
+                        {% else %}
+
+                            <a
+                                href="{{ url_for('login') }}"
+                                class="nx-wish"
+                                aria-label="Login to add to wishlist">
+
+                                <i class="bi bi-heart"></i>
+
+                            </a>
+
+                        {% endif %}
 
                     </div>
 
 
                     <!-- PRODUCT INFORMATION -->
+
                     <div class="nx-product-info">
 
                         <span>
@@ -348,13 +482,16 @@
                         <h5>{{ product.name }}</h5>
 
                         {% if product.description %}
+
                             <p class="small text-muted">
                                 {{ product.description }}
                             </p>
+
                         {% endif %}
 
 
                         <!-- PRICE AND DETAILS -->
+
                         <div class="nx-product-bottom">
 
                             <strong>
@@ -362,10 +499,7 @@
                             </strong>
 
                             <a
-                                href="{{ url_for(
-                                    'product_details',
-                                    product_id=product.id
-                                ) }}"
+                                href="{{ url_for('product_details', product_id=product.id) }}"
                                 class="btn nx-btn nx-btn-primary"
                                 aria-label="View {{ product.name }}">
 
@@ -377,6 +511,7 @@
 
 
                         <!-- STOCK STATUS -->
+
                         {% if product.quantity > 0 %}
 
                             <small class="text-success">
@@ -401,9 +536,12 @@
 
             {% else %}
 
+            <!-- NO PRODUCTS -->
+
             <div class="col-12 text-center py-5">
 
                 <div class="nx-empty-products">
+
                     <i class="bi bi-bag-x fs-1"></i>
 
                     <h5 class="mt-3">
@@ -416,8 +554,11 @@
 
                     <a href="{{ url_for('products') }}"
                        class="btn nx-btn nx-btn-primary">
+
                         Explore Products
+
                     </a>
+
                 </div>
 
             </div>
@@ -425,11 +566,16 @@
             {% endfor %}
 
         </div>
+
     </div>
+
 </section>
 
 
-<!-- OUR STORY SECTION -->
+<!-- ==========================================
+     OUR STORY SECTION
+========================================== -->
+
 <section class="nx-section nx-story-section" id="about">
 
     <div class="container">
@@ -471,49 +617,71 @@
                     <div class="nx-story-points">
 
                         <div>
+
                             <span>01</span>
+
                             <i class="bi bi-compass"></i>
 
                             <section>
+
                                 <strong>Explore freely</strong>
+
                                 <small>
                                     Discover collections across categories.
                                 </small>
+
                             </section>
+
                         </div>
 
 
                         <div>
+
                             <span>02</span>
+
                             <i class="bi bi-heart"></i>
 
                             <section>
+
                                 <strong>Choose what you love</strong>
+
                                 <small>
                                     Find products that fit your everyday.
                                 </small>
+
                             </section>
+
                         </div>
 
 
                         <div>
+
                             <span>03</span>
+
                             <i class="bi bi-box-seam"></i>
 
                             <section>
+
                                 <strong>Enjoy the experience</strong>
+
                                 <small>
                                     A simple, welcoming way to shop.
                                 </small>
+
                             </section>
+
                         </div>
 
                     </div>
+
                 </div>
 
             </div>
+
         </div>
+
     </div>
+
 </section>
 
 {% endblock %}

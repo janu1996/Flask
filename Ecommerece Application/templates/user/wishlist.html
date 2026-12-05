@@ -1,0 +1,128 @@
+
+{% extends "base.html" %}
+
+{% block title %}My Wishlist | NEXORA{% endblock %}
+
+{% block content %}
+
+<section class="nx-cart-page">
+    <div class="container">
+
+        <div class="nx-cart-heading">
+            <div>
+                <span class="nx-cart-eyebrow">YOUR FAVOURITES</span>
+                <h1>My Wishlist <i class="bi bi-heart-fill"></i></h1>
+                <p>All the things you love, saved in one place.</p>
+            </div>
+
+            <a href="{{ url_for('products') }}" class="btn nx-continue-btn">
+                <i class="bi bi-arrow-left"></i>
+                Continue Shopping
+            </a>
+        </div>
+
+        {% if wishlist_items %}
+
+        <div class="row g-4">
+
+            {% for product in wishlist_items %}
+
+            <div class="col-md-6 col-lg-4">
+
+                <div class="nx-wishlist-card">
+
+                    <div class="nx-wishlist-image">
+
+                        {% set image_filename = product_image_filename(product) %}
+
+                        {% if image_filename %}
+
+                            <img src="{{ url_for('static', filename=image_filename) }}"
+                                 alt="{{ product.name }}"
+                                 onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
+
+                            <div class="nx-image-placeholder" style="display:none;">
+                                <i class="bi bi-box-seam"></i>
+                            </div>
+
+                        {% else %}
+
+                            <div class="nx-image-placeholder">
+                                <i class="bi bi-box-seam"></i>
+                            </div>
+
+                        {% endif %}
+
+                    </div>
+
+                    <div class="nx-wishlist-info">
+
+                        <span>{{ product.category or 'NEXORA COLLECTION' }}</span>
+
+                        <h5>{{ product.name }}</h5>
+
+                        <strong>
+                            ₹{{ "%.2f"|format(product.price or 0) }}
+                        </strong>
+
+                        <div class="d-flex gap-2 mt-3">
+
+                            <a href="{{ url_for('product_details', product_id=product.id) }}"
+                               class="btn nx-wishlist-view">
+                                View Product
+                            </a>
+
+                            <form action="{{ url_for('toggle_wishlist', product_id=product.id) }}"
+                                  method="POST">
+
+                                <input type="hidden"
+                                       name="wishlist_token"
+                                       value="{{ session.get('wishlist_token', '') }}">
+
+                                <button type="submit"
+                                        class="btn nx-wishlist-remove"
+                                        aria-label="Remove from wishlist">
+                                    <i class="bi bi-trash3"></i>
+                                </button>
+
+                            </form>
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+            {% endfor %}
+
+        </div>
+
+        {% else %}
+
+        <div class="nx-empty-cart">
+
+            <div class="nx-empty-icon">
+                <i class="bi bi-heart"></i>
+            </div>
+
+            <h3>Your wishlist is waiting!</h3>
+
+            <p>
+                Save your favourite products here and find them whenever you need.
+            </p>
+
+            <a href="{{ url_for('products') }}" class="btn nx-checkout-btn">
+                Explore Products
+                <i class="bi bi-arrow-right"></i>
+            </a>
+
+        </div>
+
+        {% endif %}
+
+    </div>
+</section>
+
+{% endblock %}

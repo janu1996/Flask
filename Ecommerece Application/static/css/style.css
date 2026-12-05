@@ -603,3 +603,449 @@ img{max-width:100%}
     height: 35px;
     object-fit: contain;
 }
+
+
+/* =========================================
+   NEXORA NAVBAR CART & WISHLIST
+========================================= */
+
+.nx-nav-actions {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+}
+
+.nx-cart-link,
+.nx-icon-link {
+    position: relative;
+    width: 44px;
+    height: 44px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid rgba(255,255,255,.35);
+    border-radius: 50%;
+    color: #fff;
+    text-decoration: none;
+    font-size: 20px;
+    transition: .3s ease;
+}
+
+.nx-cart-link:hover,
+.nx-icon-link:hover {
+    color: #fff;
+    background: rgba(255,255,255,.18);
+    transform: translateY(-2px);
+}
+
+.nx-cart-count {
+    position: absolute;
+    top: -5px;
+    right: -5px;
+    min-width: 19px;
+    height: 19px;
+    padding: 0 5px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50px;
+    background: #ff4f9a;
+    color: #fff;
+    font-size: 10px;
+    font-weight: 800;
+    border: 2px solid #7650e9;
+}
+
+/* Product wishlist heart */
+
+.nx-wishlist-form {
+    position: absolute;
+    top: 14px;
+    right: 14px;
+    z-index: 3;
+}
+
+.nx-wish {
+    width: 39px;
+    height: 39px;
+    border: none;
+    border-radius: 50%;
+    background: #fff;
+    color: #7540d8;
+    box-shadow: 0 4px 14px rgba(40,22,78,.12);
+    font-size: 18px;
+    transition: .3s ease;
+}
+
+.nx-wish:hover {
+    background: #7540d8;
+    color: #fff;
+    transform: scale(1.08);
+}
+
+/* =========================================
+   CART PAGE
+========================================= */
+
+.nx-cart-page {
+    min-height: 75vh;
+    padding: 55px 0 75px;
+    background: #f7f3ff;
+}
+
+.nx-cart-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+    margin-bottom: 32px;
+}
+
+.nx-cart-eyebrow {
+    color: #8846ed;
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 2px;
+}
+
+.nx-cart-heading h1 {
+    color: #28164e;
+    font-size: 38px;
+    font-weight: 800;
+    margin: 8px 0;
+}
+
+.nx-cart-heading p {
+    color: #77718a;
+    margin: 0;
+}
+
+.nx-continue-btn {
+    border: 1px solid #7540d8;
+    color: #7540d8;
+    border-radius: 10px;
+    padding: 11px 18px;
+    font-weight: 600;
+}
+
+.nx-continue-btn:hover {
+    color: #fff;
+    background: #7540d8;
+}
+
+.nx-cart-card,
+.nx-order-summary {
+    background: #fff;
+    border-radius: 20px;
+    padding: 25px;
+    box-shadow: 0 8px 30px rgba(40,22,78,.06);
+}
+
+.nx-cart-card-heading {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding-bottom: 18px;
+    border-bottom: 1px solid #eeeaf5;
+}
+
+.nx-cart-card-heading h5 {
+    color: #28164e;
+    font-weight: 800;
+    margin: 0;
+}
+
+.nx-cart-card-heading span {
+    color: #8a8299;
+    font-size: 13px;
+}
+
+.nx-cart-item {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    padding: 20px 0;
+    border-bottom: 1px solid #eeeaf5;
+}
+
+.nx-cart-item:last-child {
+    border-bottom: none;
+}
+
+.nx-cart-product-image {
+    width: 95px;
+    height: 95px;
+    flex-shrink: 0;
+    border-radius: 14px;
+    background: #f7f3ff;
+    overflow: hidden;
+}
+
+.nx-cart-product-image img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    padding: 8px;
+}
+
+.nx-image-placeholder {
+    width: 100%;
+    height: 100%;
+    align-items: center;
+    justify-content: center;
+    background: #eee5ff;
+    color: #8950e8;
+    font-size: 32px;
+}
+
+.nx-cart-product-info {
+    flex: 1;
+}
+
+.nx-cart-product-info h6 {
+    color: #28164e;
+    font-weight: 800;
+    margin-bottom: 8px;
+}
+
+.nx-cart-product-info p {
+    color: #77718a;
+    font-size: 13px;
+    margin: 6px 0 0;
+}
+
+.nx-cart-stock {
+    color: #18865b;
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.nx-cart-quantity,
+.nx-cart-subtotal {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    min-width: 75px;
+}
+
+.nx-cart-quantity small,
+.nx-cart-subtotal small {
+    color: #8a8299;
+    font-size: 12px;
+}
+
+.nx-cart-quantity strong {
+    color: #28164e;
+    font-size: 15px;
+}
+
+.nx-cart-subtotal strong {
+    color: #7540d8;
+    font-size: 15px;
+}
+
+.nx-order-summary h4 {
+    color: #28164e;
+    font-weight: 800;
+    margin: 10px 0 25px;
+}
+
+.nx-summary-row,
+.nx-summary-total {
+    display: flex;
+    justify-content: space-between;
+    gap: 10px;
+    margin: 16px 0;
+    color: #77718a;
+}
+
+.nx-summary-row strong {
+    color: #28164e;
+}
+
+.nx-summary-divider {
+    height: 1px;
+    background: #eeeaf5;
+    margin: 22px 0;
+}
+
+.nx-summary-total {
+    color: #28164e;
+    font-size: 17px;
+    font-weight: 700;
+}
+
+.nx-summary-total strong {
+    color: #7540d8;
+    font-size: 21px;
+}
+
+.nx-checkout-btn {
+    width: 100%;
+    border: none;
+    border-radius: 11px;
+    padding: 14px;
+    margin-top: 16px;
+    color: #fff;
+    font-weight: 700;
+    background: linear-gradient(100deg,#8846ed,#347cf4);
+}
+
+.nx-checkout-btn:disabled {
+    opacity: .65;
+    color: #fff;
+    cursor: not-allowed;
+}
+
+.nx-secure-note {
+    color: #8a8299;
+    font-size: 12px;
+    text-align: center;
+    margin: 16px 0 0;
+}
+
+.nx-secure-note i {
+    color: #18865b;
+    margin-right: 5px;
+}
+
+/* Empty cart / wishlist */
+
+.nx-empty-cart {
+    padding: 65px 20px;
+    text-align: center;
+    background: #fff;
+    border-radius: 20px;
+    box-shadow: 0 8px 30px rgba(40,22,78,.05);
+}
+
+.nx-empty-icon {
+    width: 85px;
+    height: 85px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 0 auto 20px;
+    border-radius: 50%;
+    background: #eee5ff;
+    color: #8950e8;
+    font-size: 36px;
+}
+
+.nx-empty-cart h3 {
+    color: #28164e;
+    font-weight: 800;
+}
+
+.nx-empty-cart p {
+    color: #77718a;
+    margin: 12px 0 22px;
+}
+
+/* =========================================
+   WISHLIST PAGE
+========================================= */
+
+.nx-wishlist-card {
+    height: 100%;
+    overflow: hidden;
+    border-radius: 18px;
+    background: #fff;
+    box-shadow: 0 8px 28px rgba(40,22,78,.06);
+    transition: .3s ease;
+}
+
+.nx-wishlist-card:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 14px 35px rgba(40,22,78,.12);
+}
+
+.nx-wishlist-image {
+    height: 220px;
+    padding: 15px;
+    background: #f1ebff;
+}
+
+.nx-wishlist-image img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+}
+
+.nx-wishlist-info {
+    padding: 20px;
+}
+
+.nx-wishlist-info > span {
+    color: #8950e8;
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 1px;
+}
+
+.nx-wishlist-info h5 {
+    color: #28164e;
+    font-weight: 800;
+    margin: 9px 0;
+}
+
+.nx-wishlist-info > strong {
+    color: #7540d8;
+    font-size: 19px;
+}
+
+.nx-wishlist-view {
+    flex: 1;
+    color: #fff;
+    background: linear-gradient(100deg,#8846ed,#347cf4);
+    border-radius: 9px;
+    font-weight: 600;
+}
+
+.nx-wishlist-remove {
+    width: 42px;
+    height: 38px;
+    color: #d94369;
+    border: 1px solid #f2c9d5;
+    border-radius: 9px;
+}
+
+.nx-wishlist-remove:hover {
+    color: #fff;
+    background: #d94369;
+}
+
+@media (max-width: 767px) {
+    .nx-cart-heading {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    .nx-cart-heading h1 {
+        font-size: 30px;
+    }
+
+    .nx-cart-item {
+        flex-wrap: wrap;
+        gap: 12px;
+    }
+
+    .nx-cart-product-image {
+        width: 75px;
+        height: 75px;
+    }
+
+    .nx-cart-product-info {
+        min-width: 55%;
+    }
+
+    .nx-cart-quantity,
+    .nx-cart-subtotal {
+        margin-left: 87px;
+    }
+
+    .nx-nav-actions {
+        flex-wrap: wrap;
+        padding: 15px 0;
+    }
+}

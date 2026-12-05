@@ -5,20 +5,29 @@ from hmac import compare_digest
 
 class AuthQueries:
 
+    # ==========================================
+    # INSERT USER
+    # ==========================================
+
     @staticmethod
     def insertUserRecord(name, email, phone, password_hash):
+
         with DatabaseConnection() as connection:
             with connection.cursor() as cursor:
+
                 cursor.execute(
                     """
-                    INSERT INTO USERS(
-                        USERNAME, EMAIL,
-                        PHONE, HASHPASSWORD,
-                        ROLE, IS_VERIFIED
+                    INSERT INTO USERS (
+                        USERNAME,
+                        EMAIL,
+                        PHONE,
+                        HASHPASSWORD,
+                        ROLE,
+                        IS_VERIFIED
                     )
-                    VALUES(%s, %s, %s, %s, 'USER', FALSE)
+                    VALUES (%s, %s, %s, %s, 'USER', FALSE)
                     """,
-                    (name, email, phone, password_hash),
+                    (name, email, phone, password_hash)
                 )
 
                 user_id = cursor.lastrowid
@@ -26,13 +35,19 @@ class AuthQueries:
             connection.commit()
             return user_id
 
+    # ==========================================
+    # GET USER DATA
+    # ==========================================
+
     @staticmethod
     def getUserData(email):
+
         with DatabaseConnection() as connection:
             with connection.cursor(
                 dictionary=True,
                 buffered=True
             ) as cursor:
+
                 cursor.execute(
                     """
                     SELECT
@@ -46,21 +61,27 @@ class AuthQueries:
                     FROM USERS
                     WHERE EMAIL = %s
                     """,
-                    (email,),
+                    (email,)
                 )
 
                 return cursor.fetchone()
 
+    # ==========================================
+    # SAVE REGISTRATION OTP
+    # ==========================================
+
     @staticmethod
     def saveVerificationCode(user_id, code_hash):
+
         with DatabaseConnection() as connection:
             with connection.cursor() as cursor:
+
                 cursor.execute(
                     """
                     UPDATE USERS
                     SET OTP_HASH = %s,
-                        OTP_EXPIRES_AT = UTC_TIMESTAMP()
-                            + INTERVAL 10 MINUTE,
+                        OTP_EXPIRES_AT =
+                            UTC_TIMESTAMP() + INTERVAL 10 MINUTE,
                         OTP_ATTEMPTS = 0
                     WHERE USERID = %s
                     AND ROLE = 'USER'
@@ -68,21 +89,28 @@ class AuthQueries:
                     AND IS_VERIFIED = FALSE
                     AND (
                         OTP_EXPIRES_AT IS NULL
-                        OR OTP_EXPIRES_AT <= UTC_TIMESTAMP()
-                            + INTERVAL 9 MINUTE
+                        OR OTP_EXPIRES_AT <=
+                           UTC_TIMESTAMP() + INTERVAL 9 MINUTE
                     )
                     """,
-                    (code_hash, user_id),
+                    (code_hash, user_id)
                 )
 
                 saved = cursor.rowcount == 1
-                connection.commit()
-                return saved
+
+            connection.commit()
+            return saved
+
+    # ==========================================
+    # VERIFY REGISTRATION OTP
+    # ==========================================
 
     @staticmethod
     def verifyCode(user_id, code_hash):
+
         with DatabaseConnection() as connection:
             with connection.cursor(dictionary=True) as cursor:
+
                 cursor.execute(
                     """
                     SELECT OTP_HASH AS otp_hash
@@ -95,7 +123,7 @@ class AuthQueries:
                     AND OTP_ATTEMPTS < 5
                     FOR UPDATE
                     """,
-                    (user_id,),
+                    (user_id,)
                 )
 
                 pending_user = cursor.fetchone()
@@ -107,10 +135,14 @@ class AuthQueries:
 
                 verified = (
                     stored_hash is not None
-                    and compare_digest(stored_hash, code_hash)
+                    and compare_digest(
+                        stored_hash,
+                        code_hash
+                    )
                 )
 
                 if verified:
+
                     cursor.execute(
                         """
                         UPDATE USERS
@@ -120,26 +152,134 @@ class AuthQueries:
                             OTP_ATTEMPTS = 0
                         WHERE USERID = %s
                         """,
-                        (user_id,),
+                        (user_id,)
                     )
+
                 else:
+
                     cursor.execute(
                         """
                         UPDATE USERS
                         SET OTP_ATTEMPTS = OTP_ATTEMPTS + 1
                         WHERE USERID = %s
                         """,
-                        (user_id,),
+                        (user_id,)
                     )
 
             connection.commit()
             return verified
 
+    # ==========================================
+    # SAVE PASSWORD RESET OTP
+    # ==========================================
 
-# --------------------------------------------------
+    @staticmethod
+    def savePasswordResetCode(user_id, code_hash):
+
+        with DatabaseConnection() as connection:
+            with connection.cursor() as cursor:
+
+                cursor.execute(
+                    """
+                    UPDATE USERS
+                    SET RESET_OTP_HASH = %s,
+                        RESET_OTP_EXPIRES_AT =
+                            UTC_TIMESTAMP() + INTERVAL 10 MINUTE,
+                        RESET_OTP_ATTEMPTS = 0
+                    WHERE USERID = %s
+                    AND ROLE = 'USER'
+                    AND IS_ACTIVE = TRUE
+                    AND IS_VERIFIED = TRUE
+                    AND (
+                        RESET_OTP_EXPIRES_AT IS NULL
+                        OR RESET_OTP_EXPIRES_AT <=
+                           UTC_TIMESTAMP() + INTERVAL 9 MINUTE
+                    )
+                    """,
+                    (code_hash, user_id)
+                )
+
+                saved = cursor.rowcount == 1
+
+            connection.commit()
+            return saved
+
+    # ==========================================
+    # RESET PASSWORD
+    # ==========================================
+
+    @staticmethod
+    def resetPassword(
+        user_id,
+        code_hash,
+        new_password_hash
+    ):
+
+        with DatabaseConnection() as connection:
+            with connection.cursor(dictionary=True) as cursor:
+
+                cursor.execute(
+                    """
+                    SELECT RESET_OTP_HASH AS otp_hash
+                    FROM USERS
+                    WHERE USERID = %s
+                    AND ROLE = 'USER'
+                    AND IS_ACTIVE = TRUE
+                    AND IS_VERIFIED = TRUE
+                    AND RESET_OTP_EXPIRES_AT > UTC_TIMESTAMP()
+                    AND RESET_OTP_ATTEMPTS < 5
+                    FOR UPDATE
+                    """,
+                    (user_id,)
+                )
+
+                user = cursor.fetchone()
+
+                if not user:
+                    return "expired"
+
+                stored_hash = user["otp_hash"]
+
+                if (
+                    stored_hash is None
+                    or not compare_digest(
+                        stored_hash,
+                        code_hash
+                    )
+                ):
+
+                    cursor.execute(
+                        """
+                        UPDATE USERS
+                        SET RESET_OTP_ATTEMPTS =
+                            RESET_OTP_ATTEMPTS + 1
+                        WHERE USERID = %s
+                        """,
+                        (user_id,)
+                    )
+
+                    connection.commit()
+                    return "invalid"
+
+                cursor.execute(
+                    """
+                    UPDATE USERS
+                    SET HASHPASSWORD = %s,
+                        RESET_OTP_HASH = NULL,
+                        RESET_OTP_EXPIRES_AT = NULL,
+                        RESET_OTP_ATTEMPTS = 0
+                    WHERE USERID = %s
+                    """,
+                    (new_password_hash, user_id)
+                )
+
+            connection.commit()
+            return "success"
+
+
+# ==============================================
 # FETCH ACTIVE PRODUCTS
-# Supports category filtering and search
-# --------------------------------------------------
+# ==============================================
 
 def get_active_products(category="", search=""):
 
@@ -160,7 +300,9 @@ def get_active_products(category="", search=""):
     params = []
 
     if category:
-        query += " AND LOWER(TRIM(CATEGORY)) = LOWER(%s)"
+        query += """
+            AND LOWER(TRIM(CATEGORY)) = LOWER(%s)
+        """
         params.append(category.strip())
 
     if search:
@@ -173,19 +315,25 @@ def get_active_products(category="", search=""):
         """
 
         search_value = f"%{search.strip().lower()}%"
-        params.extend([search_value, search_value, search_value])
+
+        params.extend([
+            search_value,
+            search_value,
+            search_value
+        ])
 
     query += " ORDER BY PRODUCTID DESC"
 
     with DatabaseConnection() as connection:
         with connection.cursor(dictionary=True) as cursor:
+
             cursor.execute(query, tuple(params))
             return cursor.fetchall()
 
 
-# --------------------------------------------------
+# ==============================================
 # FETCH SINGLE PRODUCT BY ID
-# --------------------------------------------------
+# ==============================================
 
 def get_product_by_id(product_id):
 
@@ -208,15 +356,15 @@ def get_product_by_id(product_id):
                 AND IS_ACTIVE = TRUE
                 LIMIT 1
                 """,
-                (product_id,),
+                (product_id,)
             )
 
             return cursor.fetchone()
 
 
-# --------------------------------------------------
+# ==============================================
 # FETCH PRODUCT CATEGORIES
-# --------------------------------------------------
+# ==============================================
 
 def get_product_categories():
 

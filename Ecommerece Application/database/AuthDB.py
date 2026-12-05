@@ -1,20 +1,323 @@
-from database.connection import DatabaseConnection
 
-#check user exists or not
-def getUserByEmail(email:str,data:bool=False):
-    try:
-        db_config=DatabaseConnection()
-        cursor = db_config.cursor(dictionary=True)
-        get_user_by_email = """select * from users where
-        email = %s;"""
-        cursor.execute(get_user_by_email,(email,))
-        user = cursor.fetchone()
-        cursor.close()
-        db_config.close()
-        if user:
-            if data==True:
-                return True,user
-        else:
-            return False,"Email Not Found"
-    except Exception as e:
-        return False,f"Something Wrong in authdb.py: {e}"
+from database.connection import DatabaseConnection
+from hmac import compare_digest
+
+
+class AuthQueries:
+
+    @staticmethod
+    def insertUserRecord(name, email, phone, password_hash):
+        with DatabaseConnection() as connection:
+            with connection.cursor() as cursor:
+                cursor.execute(
+                    """
+                    INSERT INTO USERS (
+                        USERNAME, EMAIL, PHONE,
+                        HASHPASSWORD, ROLE, IS_VERIFIED
+                    )
+                    VALUES (%s, %s, %s, %s, 'USER', FALSE)
+                    """,
+                    (name, email, phone, password_hash)
+                )
+
+                user_id = cursor.lastrowid
+
+            connection.commit()
+            return user_id
+
+    @staticmethod
+    def getUserData(email):
+        with DatabaseConnection() as connection:
+            with connection.cursor(
+                dictionary=True,
+                buffered=True
+            ) as cursor:
+                cursor.execute(
+                    """
+                    SELECT
+                        USERID AS userid,
+                        USERNAME AS username,
+                        EMAIL AS email,
+                        HASHPASSWORD AS hashpassword,
+                        ROLE AS role,
+                        IS_ACTIVE AS is_active,
+                        IS_VERIFIED AS is_verified
+                    FROM USERS
+                    WHERE EMAIL = %s
+                    """,
+                    (email,)
+                )
+
+                return cursor.fetchone()
+
+    @staticmethod
+    def saveVerificationCode(user_id, code_hash):
+        with DatabaseConnection() as connection:
+            with connection.cursor() as cursor:
+                cursor.execute(
+                    """
+                    UPDATE USERS
+                    SET OTP_HASH = %s,
+                        OTP_EXPIRES_AT =
+                            UTC_TIMESTAMP() + INTERVAL 10 MINUTE,
+                        OTP_ATTEMPTS = 0
+                    WHERE USERID = %s
+                      AND ROLE = 'USER'
+                      AND IS_ACTIVE = TRUE
+                      AND IS_VERIFIED = FALSE
+                      AND (
+                          OTP_EXPIRES_AT IS NULL
+                          OR OTP_EXPIRES_AT <=
+                             UTC_TIMESTAMP() + INTERVAL 9 MINUTE
+                      )
+                    """,
+                    (code_hash, user_id)
+                )
+
+                saved = cursor.rowcount == 1
+                connection.commit()
+                return saved
+
+    @staticmethod
+    def verifyCode(user_id, code_hash):
+        with DatabaseConnection() as connection:
+            with connection.cursor(dictionary=True) as cursor:
+                cursor.execute(
+                    """
+                    SELECT OTP_HASH AS otp_hash
+                    FROM USERS
+                    WHERE USERID = %s
+                      AND ROLE = 'USER'
+                      AND IS_ACTIVE = TRUE
+                      AND IS_VERIFIED = FALSE
+                      AND OTP_EXPIRES_AT > UTC_TIMESTAMP()
+                      AND OTP_ATTEMPTS < 5
+                    FOR UPDATE
+                    """,
+                    (user_id,)
+                )
+
+                pending_user = cursor.fetchone()
+
+                if pending_user is None:
+                    return False
+
+                stored_hash = pending_user["otp_hash"]
+
+                verified = (
+                    stored_hash is not None
+                    and compare_digest(stored_hash, code_hash)
+                )
+
+                if verified:
+                    cursor.execute(
+                        """
+                        UPDATE USERS
+                        SET IS_VERIFIED = TRUE,
+                            OTP_HASH = NULL,
+                            OTP_EXPIRES_AT = NULL,
+                            OTP_ATTEMPTS = 0
+                        WHERE USERID = %s
+                        """,
+                        (user_id,)
+                    )
+                else:
+                    cursor.execute(
+                        """
+                        UPDATE USERS
+                        SET OTP_ATTEMPTS = OTP_ATTEMPTS + 1
+                        WHERE USERID = %s
+                        """,
+                        (user_id,)
+                    )
+
+            connection.commit()
+            return verified
+
+    @staticmethod
+    def savePasswordResetCode(user_id, code_hash):
+        with DatabaseConnection() as connection:
+            with connection.cursor() as cursor:
+                cursor.execute(
+                    """
+                    UPDATE USERS
+                    SET RESET_OTP_HASH = %s,
+                        RESET_OTP_EXPIRES_AT =
+                            UTC_TIMESTAMP() + INTERVAL 10 MINUTE,
+                        RESET_OTP_ATTEMPTS = 0
+                    WHERE USERID = %s
+                      AND ROLE = 'USER'
+                      AND IS_ACTIVE = TRUE
+                      AND IS_VERIFIED = TRUE
+                      AND (
+                          RESET_OTP_EXPIRES_AT IS NULL
+                          OR RESET_OTP_EXPIRES_AT <=
+                             UTC_TIMESTAMP() + INTERVAL 9 MINUTE
+                      )
+                    """,
+                    (code_hash, user_id)
+                )
+
+                saved = cursor.rowcount == 1
+                connection.commit()
+                return saved
+
+    @staticmethod
+    def resetPassword(user_id, code_hash, new_password_hash):
+        with DatabaseConnection() as connection:
+            with connection.cursor(dictionary=True) as cursor:
+                cursor.execute(
+                    """
+                    SELECT RESET_OTP_HASH AS otp_hash
+                    FROM USERS
+                    WHERE USERID = %s
+                      AND ROLE = 'USER'
+                      AND IS_ACTIVE = TRUE
+                      AND IS_VERIFIED = TRUE
+                      AND RESET_OTP_EXPIRES_AT > UTC_TIMESTAMP()
+                      AND RESET_OTP_ATTEMPTS < 5
+                    FOR UPDATE
+                    """,
+                    (user_id,)
+                )
+
+                user = cursor.fetchone()
+
+                if not user:
+                    return "expired"
+
+                stored_hash = user["otp_hash"]
+
+                if (
+                    stored_hash is None
+                    or not compare_digest(stored_hash, code_hash)
+                ):
+                    cursor.execute(
+                        """
+                        UPDATE USERS
+                        SET RESET_OTP_ATTEMPTS =
+                            RESET_OTP_ATTEMPTS + 1
+                        WHERE USERID = %s
+                        """,
+                        (user_id,)
+                    )
+
+                    connection.commit()
+                    return "invalid"
+
+                cursor.execute(
+                    """
+                    UPDATE USERS
+                    SET HASHPASSWORD = %s,
+                        RESET_OTP_HASH = NULL,
+                        RESET_OTP_EXPIRES_AT = NULL,
+                        RESET_OTP_ATTEMPTS = 0
+                    WHERE USERID = %s
+                    """,
+                    (new_password_hash, user_id)
+                )
+
+            connection.commit()
+            return "success"
+
+
+# --------------------------------------------------
+# FETCH ACTIVE PRODUCTS
+# --------------------------------------------------
+
+def get_active_products(category="", search=""):
+
+    query = """
+        SELECT
+            PRODUCTID AS id,
+            PRODUCTNAME AS name,
+            DESCRIPTION AS description,
+            CATEGORY AS category,
+            SALEPRICE AS price,
+            COALESCE(QUANTITY, 0) AS quantity,
+            IMGNAME AS image_name,
+            STOREDPATH AS image_path
+        FROM PRODUCTS
+        WHERE IS_ACTIVE = TRUE
+    """
+
+    params = []
+
+    if category:
+        query += " AND LOWER(TRIM(CATEGORY)) = LOWER(%s)"
+        params.append(category.strip())
+
+    if search:
+        query += """
+            AND (
+                LOWER(PRODUCTNAME) LIKE %s
+                OR LOWER(CATEGORY) LIKE %s
+                OR LOWER(DESCRIPTION) LIKE %s
+            )
+        """
+
+        search_value = f"%{search.strip().lower()}%"
+        params.extend([
+            search_value,
+            search_value,
+            search_value
+        ])
+
+    query += " ORDER BY PRODUCTID DESC"
+
+    with DatabaseConnection() as connection:
+        with connection.cursor(dictionary=True) as cursor:
+            cursor.execute(query, tuple(params))
+            return cursor.fetchall()
+
+
+# --------------------------------------------------
+# FETCH SINGLE PRODUCT BY ID
+# --------------------------------------------------
+
+def get_product_by_id(product_id):
+
+    with DatabaseConnection() as connection:
+        with connection.cursor(dictionary=True) as cursor:
+            cursor.execute(
+                """
+                SELECT
+                    PRODUCTID AS id,
+                    PRODUCTNAME AS name,
+                    DESCRIPTION AS description,
+                    CATEGORY AS category,
+                    SALEPRICE AS price,
+                    COALESCE(QUANTITY, 0) AS quantity,
+                    IMGNAME AS image_name,
+                    STOREDPATH AS image_path
+                FROM PRODUCTS
+                WHERE PRODUCTID = %s
+                  AND IS_ACTIVE = TRUE
+                LIMIT 1
+                """,
+                (product_id,)
+            )
+
+            return cursor.fetchone()
+
+
+# --------------------------------------------------
+# FETCH PRODUCT CATEGORIES
+# --------------------------------------------------
+
+def get_product_categories():
+
+    with DatabaseConnection() as connection:
+        with connection.cursor(dictionary=True) as cursor:
+            cursor.execute(
+                """
+                SELECT DISTINCT TRIM(CATEGORY) AS category
+                FROM PRODUCTS
+                WHERE IS_ACTIVE = TRUE
+                  AND CATEGORY IS NOT NULL
+                  AND TRIM(CATEGORY) <> ''
+                ORDER BY category
+                """
+            )
+
+            return cursor.fetchall()
