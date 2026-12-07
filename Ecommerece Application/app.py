@@ -1131,6 +1131,7 @@ def update_cart(product_id):
 
     return redirect(url_for("view_cart"))
 
+#-----------Extra Feature--------------------------
 # ==================================================
 # TOGGLE WISHLIST
 # ==================================================
