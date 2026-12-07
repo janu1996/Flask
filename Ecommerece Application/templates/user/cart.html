@@ -1,3 +1,4 @@
+
 {% extends "base.html" %}
 
 {% block title %}Your Cart | NEXORA{% endblock %}
@@ -6,12 +7,14 @@
 <section class="nx-cart-page">
     <div class="container">
 
+        <!-- Cart Heading -->
         <div class="nx-cart-heading">
             <div>
                 <span class="nx-cart-eyebrow">YOUR NEXORA BAG</span>
                 <h1>Shopping Cart</h1>
                 <p>Review your picks before moving ahead.</p>
             </div>
+
             <a href="{{ url_for('products') }}" class="btn nx-continue-btn">
                 <i class="bi bi-arrow-left"></i> Continue Shopping
             </a>
@@ -20,8 +23,10 @@
         {% if items %}
         <div class="row g-4">
 
+            <!-- Cart Items -->
             <div class="col-lg-8">
                 <div class="nx-cart-card">
+
                     <div class="nx-cart-card-heading">
                         <h5>Your Items</h5>
                         <span>{{ cart_count }} items</span>
@@ -30,13 +35,16 @@
                     {% for item in items %}
                     <div class="nx-cart-item">
 
+                        <!-- Product Image -->
                         <div class="nx-cart-product-image">
+
                             {% if item.image_filename %}
                                 <img
                                     src="{{ url_for('static', filename=item.image_filename) }}"
                                     alt="{{ item.name }}"
                                     onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';"
                                 >
+
                                 <div class="nx-image-placeholder" style="display:none;">
                                     <i class="bi bi-box-seam"></i>
                                 </div>
@@ -45,98 +53,201 @@
                                     <i class="bi bi-box-seam"></i>
                                 </div>
                             {% endif %}
+
                         </div>
 
+                        <!-- Product Information -->
                         <div class="nx-cart-product-info">
+
                             <h6>{{ item.name }}</h6>
 
                             {% if item.available %}
                                 <span class="nx-cart-stock">
-                                    <i class="bi bi-check-circle-fill"></i> Available
+                                    <i class="bi bi-check-circle-fill"></i>
+                                    Available
                                 </span>
-                                <p>₹{{ "%.2f"|format(item.price) }} each</p>
+
+                                <p>
+                                    ₹{{ "%.2f"|format(item.price) }} each
+                                </p>
                             {% else %}
-                                <span class="text-danger">Currently unavailable</span>
+                                <span class="text-danger">
+                                    <i class="bi bi-exclamation-circle"></i>
+                                    Currently unavailable
+                                </span>
+
+                                <p class="text-muted">
+                                    This item is currently out of stock
+                                    or the requested quantity is unavailable.
+                                </p>
                             {% endif %}
+
                         </div>
 
+                        <!-- Quantity Controls -->
                         <div class="nx-cart-quantity">
+
                             <small>Quantity</small>
 
                             {% if item.available %}
+
                             <div class="d-flex align-items-center gap-2 mt-2">
 
-                                <form action="{{ url_for('update_cart', product_id=item.id) }}" method="POST">
-                                    <input type="hidden" name="cart_token" value="{{ session.get('cart_token', '') }}">
-                                    <input type="hidden" name="action" value="decrease">
-                                    <button type="submit" class="btn btn-sm btn-outline-secondary">
+                                <!-- Decrease -->
+                                <form
+                                    action="{{ url_for('update_cart', product_id=item.id) }}"
+                                    method="POST"
+                                >
+                                    <input
+                                        type="hidden"
+                                        name="cart_token"
+                                        value="{{ session.get('cart_token', '') }}"
+                                    >
+
+                                    <input
+                                        type="hidden"
+                                        name="action"
+                                        value="decrease"
+                                    >
+
+                                    <button
+                                        type="submit"
+                                        class="btn btn-sm btn-outline-secondary"
+                                        aria-label="Decrease quantity"
+                                    >
                                         <i class="bi bi-dash"></i>
                                     </button>
                                 </form>
 
                                 <strong>{{ item.quantity }}</strong>
 
-                                <form action="{{ url_for('update_cart', product_id=item.id) }}" method="POST">
-                                    <input type="hidden" name="cart_token" value="{{ session.get('cart_token', '') }}">
-                                    <input type="hidden" name="action" value="increase">
-                                    <button type="submit" class="btn btn-sm btn-outline-secondary">
+                                <!-- Increase -->
+                                <form
+                                    action="{{ url_for('update_cart', product_id=item.id) }}"
+                                    method="POST"
+                                >
+                                    <input
+                                        type="hidden"
+                                        name="cart_token"
+                                        value="{{ session.get('cart_token', '') }}"
+                                    >
+
+                                    <input
+                                        type="hidden"
+                                        name="action"
+                                        value="increase"
+                                    >
+
+                                    <button
+                                        type="submit"
+                                        class="btn btn-sm btn-outline-secondary"
+                                        aria-label="Increase quantity"
+                                    >
                                         <i class="bi bi-plus"></i>
                                     </button>
                                 </form>
 
                             </div>
+
                             {% else %}
+
                                 <strong>{{ item.quantity }}</strong>
+
                             {% endif %}
 
-                            <form action="{{ url_for('update_cart', product_id=item.id) }}"
-                                  method="POST" class="mt-2">
-                                <input type="hidden" name="cart_token" value="{{ session.get('cart_token', '') }}">
-                                <input type="hidden" name="action" value="remove">
-                                <button type="submit" class="btn btn-sm btn-link text-danger p-0">
-                                    <i class="bi bi-trash"></i> Remove
+                            <!-- Remove Product -->
+                            <form
+                                action="{{ url_for('update_cart', product_id=item.id) }}"
+                                method="POST"
+                                class="mt-2"
+                            >
+                                <input
+                                    type="hidden"
+                                    name="cart_token"
+                                    value="{{ session.get('cart_token', '') }}"
+                                >
+
+                                <input
+                                    type="hidden"
+                                    name="action"
+                                    value="remove"
+                                >
+
+                                <button
+                                    type="submit"
+                                    class="btn btn-sm btn-link text-danger p-0"
+                                >
+                                    <i class="bi bi-trash"></i>
+                                    Remove
                                 </button>
                             </form>
+
                         </div>
 
+                        <!-- Subtotal -->
                         <div class="nx-cart-subtotal">
+
                             <small>Subtotal</small>
+
                             {% if item.available %}
-                                <strong>₹{{ "%.2f"|format(item.subtotal) }}</strong>
+                                <strong>
+                                    ₹{{ "%.2f"|format(item.subtotal) }}
+                                </strong>
                             {% else %}
                                 <strong>--</strong>
                             {% endif %}
+
                         </div>
 
                     </div>
                     {% endfor %}
+
                 </div>
             </div>
 
+            <!-- Order Summary -->
             <div class="col-lg-4">
+
                 <div class="nx-order-summary">
-                    <span class="nx-cart-eyebrow">ORDER SUMMARY</span>
+
+                    <span class="nx-cart-eyebrow">
+                        ORDER SUMMARY
+                    </span>
+
                     <h4>Cart Total</h4>
 
                     <div class="nx-summary-row">
                         <span>Subtotal</span>
-                        <strong>₹{{ "%.2f"|format(total) }}</strong>
+
+                        <strong>
+                            ₹{{ "%.2f"|format(total) }}
+                        </strong>
                     </div>
 
                     <div class="nx-summary-row">
                         <span>Shipping</span>
-                        <strong class="text-success">Free</strong>
+
+                        <strong class="text-success">
+                            Free
+                        </strong>
                     </div>
 
                     <div class="nx-summary-divider"></div>
 
                     <div class="nx-summary-total">
                         <span>Total</span>
-                        <strong>₹{{ "%.2f"|format(total) }}</strong>
+
+                        <strong>
+                            ₹{{ "%.2f"|format(total) }}
+                        </strong>
                     </div>
 
-                    <button type="button" class="btn nx-checkout-btn" disabled
-                            title="Checkout functionality will be added next.">
+                    <button
+                        type="button"
+                        class="btn nx-checkout-btn"
+                        disabled
+                        title="Checkout functionality will be added next."
+                    >
                         Proceed to Checkout
                         <i class="bi bi-arrow-right"></i>
                     </button>
@@ -145,22 +256,35 @@
                         <i class="bi bi-shield-check"></i>
                         Secure shopping experience
                     </p>
+
                 </div>
+
             </div>
 
         </div>
 
         {% else %}
+
+        <!-- Empty Cart -->
         <div class="nx-empty-cart">
+
             <div class="nx-empty-icon">
                 <i class="bi bi-bag"></i>
             </div>
+
             <h3>Your cart is empty!</h3>
-            <p>Looks like you haven't added anything to your bag yet.</p>
+
+            <p>
+                Looks like you haven't added anything to your bag yet.
+            </p>
+
             <a href="{{ url_for('products') }}" class="btn nx-checkout-btn">
-                Start Shopping <i class="bi bi-arrow-right"></i>
+                Start Shopping
+                <i class="bi bi-arrow-right"></i>
             </a>
+
         </div>
+
         {% endif %}
 
     </div>

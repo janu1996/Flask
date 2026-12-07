@@ -984,7 +984,8 @@ def view_cart():
     if not session.get("id"):
         flash("Please login to view your cart.", "info")
         return redirect(url_for("login"))
-
+    if "cart_token" not in session:
+        session["cart_token"] = secrets.token_urlsafe
     cart = session.get("cart", {})
     if not isinstance(cart, dict):
         cart = {}
@@ -1130,6 +1131,11 @@ def update_cart(product_id):
     session.modified = True
 
     return redirect(url_for("view_cart"))
+
+#==================================================
+#CHECKOUT ROUTE
+#==================================================
+
 
 #-----------Extra Feature--------------------------
 # ==================================================
