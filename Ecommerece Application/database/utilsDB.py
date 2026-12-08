@@ -1,14 +1,17 @@
 
 from database.connection import DatabaseConnection
 from hmac import compare_digest
+from decimal import Decimal
+from mysql.connector import IntegrityError, errorcode
 
+
+# ==============================================
+# AUTHENTICATION QUERIES
+# ==============================================
 
 class AuthQueries:
 
-    # ==========================================
     # INSERT USER
-    # ==========================================
-
     @staticmethod
     def insertUserRecord(name, email, phone, password_hash):
 
@@ -18,12 +21,8 @@ class AuthQueries:
                 cursor.execute(
                     """
                     INSERT INTO USERS (
-                        USERNAME,
-                        EMAIL,
-                        PHONE,
-                        HASHPASSWORD,
-                        ROLE,
-                        IS_VERIFIED
+                        USERNAME, EMAIL, PHONE,
+                        HASHPASSWORD, ROLE, IS_VERIFIED
                     )
                     VALUES (%s, %s, %s, %s, 'USER', FALSE)
                     """,
@@ -35,10 +34,7 @@ class AuthQueries:
             connection.commit()
             return user_id
 
-    # ==========================================
     # GET USER DATA
-    # ==========================================
-
     @staticmethod
     def getUserData(email):
 
@@ -66,10 +62,7 @@ class AuthQueries:
 
                 return cursor.fetchone()
 
-    # ==========================================
     # SAVE REGISTRATION OTP
-    # ==========================================
-
     @staticmethod
     def saveVerificationCode(user_id, code_hash):
 
@@ -90,7 +83,7 @@ class AuthQueries:
                     AND (
                         OTP_EXPIRES_AT IS NULL
                         OR OTP_EXPIRES_AT <=
-                           UTC_TIMESTAMP() + INTERVAL 9 MINUTE
+                            UTC_TIMESTAMP() + INTERVAL 9 MINUTE
                     )
                     """,
                     (code_hash, user_id)
@@ -101,10 +94,7 @@ class AuthQueries:
             connection.commit()
             return saved
 
-    # ==========================================
     # VERIFY REGISTRATION OTP
-    # ==========================================
-
     @staticmethod
     def verifyCode(user_id, code_hash):
 
@@ -135,10 +125,7 @@ class AuthQueries:
 
                 verified = (
                     stored_hash is not None
-                    and compare_digest(
-                        stored_hash,
-                        code_hash
-                    )
+                    and compare_digest(stored_hash, code_hash)
                 )
 
                 if verified:
@@ -169,10 +156,7 @@ class AuthQueries:
             connection.commit()
             return verified
 
-    # ==========================================
     # SAVE PASSWORD RESET OTP
-    # ==========================================
-
     @staticmethod
     def savePasswordResetCode(user_id, code_hash):
 
@@ -193,7 +177,7 @@ class AuthQueries:
                     AND (
                         RESET_OTP_EXPIRES_AT IS NULL
                         OR RESET_OTP_EXPIRES_AT <=
-                           UTC_TIMESTAMP() + INTERVAL 9 MINUTE
+                            UTC_TIMESTAMP() + INTERVAL 9 MINUTE
                     )
                     """,
                     (code_hash, user_id)
@@ -204,16 +188,9 @@ class AuthQueries:
             connection.commit()
             return saved
 
-    # ==========================================
     # RESET PASSWORD
-    # ==========================================
-
     @staticmethod
-    def resetPassword(
-        user_id,
-        code_hash,
-        new_password_hash
-    ):
+    def resetPassword(user_id, code_hash, new_password_hash):
 
         with DatabaseConnection() as connection:
             with connection.cursor(dictionary=True) as cursor:
@@ -242,10 +219,7 @@ class AuthQueries:
 
                 if (
                     stored_hash is None
-                    or not compare_digest(
-                        stored_hash,
-                        code_hash
-                    )
+                    or not compare_digest(stored_hash, code_hash)
                 ):
 
                     cursor.execute(
@@ -332,7 +306,7 @@ def get_active_products(category="", search=""):
 
 
 # ==============================================
-# FETCH SINGLE PRODUCT BY ID
+# FETCH SINGLE PRODUCT
 # ==============================================
 
 def get_product_by_id(product_id):
@@ -383,3 +357,201 @@ def get_product_categories():
             )
 
             return cursor.fetchall()
+
+
+# ==============================================
+# CREATE PENDING ORDER
+# ==============================================
+
+def create_pending_order(user_id, cart, checkout_key):
+    """
+    Creates a pending order and inserts cart products
+    into ORDER_DETAILS.
+
+    Duplicate checkout keys are handled safely.
+    Stock is validated but not deducted here.
+    """
+
+    if not cart:
+        raise ValueError("Your cart is empty.")
+
+    if (
+        not isinstance(checkout_key, str)
+        or len(checkout_key) != 64
+    ):
+        raise ValueError("Invalid checkout key.")
+
+    with DatabaseConnection() as connection:
+
+        connection.start_transaction()
+
+        try:
+            with connection.cursor(
+                dictionary=True,
+                buffered=True
+            ) as cursor:
+
+                # INSERT PENDING ORDER
+                try:
+
+                    cursor.execute(
+                        """
+                        INSERT INTO ORDERS (
+                            USERID,
+                            STATUS,
+                            CHECKOUT_KEY
+                        )
+                        VALUES (%s, 'PENDING', %s)
+                        """,
+                        (user_id, checkout_key)
+                    )
+
+                except IntegrityError as error:
+
+                    if error.errno != errorcode.ER_DUP_ENTRY:
+                        raise
+
+                    connection.rollback()
+
+                    cursor.execute(
+                        """
+                        SELECT ORDERID
+                        FROM ORDERS
+                        WHERE CHECKOUT_KEY = %s
+                        AND USERID = %s
+                        """,
+                        (checkout_key, user_id)
+                    )
+
+                    existing_order = cursor.fetchone()
+
+                    if existing_order is None:
+                        raise
+
+                    return existing_order["ORDERID"]
+
+                order_id = cursor.lastrowid
+
+                # PROCESS CART PRODUCTS
+                for product_key, quantity in cart.items():
+
+                    try:
+                        product_id = int(product_key)
+                        quantity = int(quantity)
+
+                    except (TypeError, ValueError):
+                        raise ValueError(
+                            "Invalid product or quantity in cart."
+                        )
+
+                    if quantity <= 0:
+                        raise ValueError(
+                            "Product quantity must be greater than zero."
+                        )
+
+                    # FETCH PRODUCT AND LOCK STOCK ROW
+                    cursor.execute(
+                        """
+                        SELECT
+                            PRODUCTNAME,
+                            SALEPRICE,
+                            QUANTITY
+                        FROM PRODUCTS
+                        WHERE PRODUCTID = %s
+                        AND IS_ACTIVE = TRUE
+                        FOR UPDATE
+                        """,
+                        (product_id,)
+                    )
+
+                    product = cursor.fetchone()
+
+                    if (
+                        product is None
+                        or product["SALEPRICE"] is None
+                    ):
+                        raise ValueError(
+                            "A product in your cart is unavailable."
+                        )
+
+                    available_stock = product["QUANTITY"] or 0
+
+                    # CHECK AVAILABLE STOCK
+                    if quantity > available_stock:
+
+                        raise ValueError(
+                            f"Check the available stock for "
+                            f"{product['PRODUCTNAME']}."
+                        )
+
+                    # VALIDATE PRODUCT PRICE
+                    price = Decimal(
+                        str(product["SALEPRICE"])
+                    ).quantize(Decimal("0.01"))
+
+                    if price <= 0:
+
+                        raise ValueError(
+                            f"Check the price for "
+                            f"{product['PRODUCTNAME']}."
+                        )
+
+                    # INSERT ORDER DETAILS
+                    cursor.execute(
+                        """
+                        INSERT INTO ORDER_DETAILS (
+                            ORDERID,
+                            PRODUCTID,
+                            QUANTITY,
+                            PRICE
+                        )
+                        VALUES (%s, %s, %s, %s)
+                        """,
+                        (
+                            order_id,
+                            product_id,
+                            quantity,
+                            price
+                        )
+                    )
+
+            # COMMIT TRANSACTION
+            connection.commit()
+
+            return order_id
+
+        except Exception:
+
+            connection.rollback()
+            raise
+
+
+# ==============================================
+# GET CUSTOMER ORDER
+# ==============================================
+
+def get_customer_order(order_id, user_id):
+
+    with DatabaseConnection() as connection:
+        with connection.cursor(
+            dictionary=True,
+            buffered=True
+        ) as cursor:
+
+            cursor.execute(
+                """
+                SELECT
+                    o.ORDERID AS id,
+                    o.STATUS AS status,
+                    ROUND(SUM(d.SUBTOTAL), 2) AS total
+                FROM ORDERS AS o
+                JOIN ORDER_DETAILS AS d
+                    ON d.ORDERID = o.ORDERID
+                WHERE o.ORDERID = %s
+                AND o.USERID = %s
+                GROUP BY o.ORDERID, o.STATUS
+                """,
+                (order_id, user_id)
+            )
+
+            return cursor.fetchone()
