@@ -1,4 +1,3 @@
-
 import os
 import re
 import smtplib
@@ -7,6 +6,7 @@ import secrets
 from datetime import timedelta
 from decimal import Decimal
 from pathlib import Path
+from hashlib import sha256
 
 import bcrypt
 from dotenv import load_dotenv
@@ -22,15 +22,17 @@ from flask import (
     url_for
 )
 
-from mysql.connector import Error, IntegrityError
+from mysql.connector import Error, IntegrityError, errorcode
 
 from database.tables import createTables
 
 from database.utilsDB import (
     AuthQueries,
     get_active_products,
+    get_product_by_id,
     get_product_categories,
-    get_product_by_id
+    create_pending_order,
+    get_customer_order
 )
 
 from utils import (
@@ -38,7 +40,9 @@ from utils import (
     send_password_reset_email,
     generate_otp,
     otp_hash
-)
+)     
+
+#Operates on raw bytes rather than text
 # ==================================================
 # FLASK CONFIGURATION
 # ==================================================
@@ -1133,8 +1137,67 @@ def update_cart(product_id):
     return redirect(url_for("view_cart"))
 
 #==================================================
-#CHECKOUT ROUTE
+#CHECKOUT ROUTE ORDERS
 #==================================================
+# Place Order
+@app.route('/orders', methods=['POST'])
+def place_order():
+    """Handle customer order placement."""
+
+    # Check user login
+    user_id = session.get("id")
+
+    if not user_id:
+        return redirect(url_for("login"))
+
+    # Get cart from session
+    cart = session.get("cart", {})
+
+    if not cart:
+        flash("Add a product before placing an order.", "info")
+        return redirect(url_for("view_cart"))
+
+    # Validate cart token
+    expected_token = session.get("cart_token")
+    submitted_token = request.form.get("cart_token", "")
+
+    if not expected_token or not secrets.compare_digest(
+        expected_token.encode("utf-8"),
+        submitted_token.encode("utf-8")
+    ):
+        abort(400)
+
+    # Generate unique checkout key
+    checkout_key = sha256(
+        expected_token.encode("utf-8")
+    ).hexdigest()
+
+    try:
+        order_id = create_pending_order(
+            user_id,
+            cart,
+            checkout_key
+        )
+
+    except ValueError as error:
+        flash(str(error), "warning")
+        return redirect(url_for("view_cart"))
+
+    except Error:
+        app.logger.exception(
+            "Could not create order for user %s",
+            user_id
+        )
+        flash("Could not place the order. Please try again.", "danger")
+        return redirect(url_for("view_cart"))
+
+    # Clear cart after successful order creation
+    session.pop("cart", None)
+    session.pop("cart_token", None)
+
+    return redirect(
+        url_for("order_confirmation", order_id=order_id)
+    )
 
 
 #-----------Extra Feature--------------------------
@@ -1271,7 +1334,6 @@ def view_wishlist():
         "user/wishlist.html",
         wishlist_items=wishlist_items
     )
-
 
 # ==================================================
 # LOGOUT
