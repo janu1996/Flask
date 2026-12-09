@@ -22,6 +22,8 @@ from flask import (
     url_for
 )
 
+from payment import checkout #Razorpay integration
+
 from mysql.connector import Error, IntegrityError, errorcode
 
 from database.tables import createTables
@@ -50,6 +52,8 @@ from utils import (
 load_dotenv(Path(__file__).with_name(".env"))
 
 app = Flask(__name__)
+
+app.register_blueprint(checkout)
 
 app.secret_key = os.getenv("SECRET_KEY")
 
