@@ -1136,21 +1136,19 @@ def update_cart(product_id):
 
     return redirect(url_for("view_cart"))
 
-#==================================================
-#CHECKOUT ROUTE ORDERS
-#==================================================
+
+# ==================== ORDER ROUTES ====================
+
 # Place Order
 @app.route('/orders', methods=['POST'])
 def place_order():
     """Handle customer order placement."""
 
-    # Check user login
     user_id = session.get("id")
 
     if not user_id:
         return redirect(url_for("login"))
 
-    # Get cart from session
     cart = session.get("cart", {})
 
     if not cart:
@@ -1167,7 +1165,7 @@ def place_order():
     ):
         abort(400)
 
-    # Generate unique checkout key
+    # Generate checkout key
     checkout_key = sha256(
         expected_token.encode("utf-8")
     ).hexdigest()
@@ -1199,6 +1197,34 @@ def place_order():
         url_for("order_confirmation", order_id=order_id)
     )
 
+
+# Order Confirmation
+@app.route('/orders/<int:order_id>/confirmation')
+def order_confirmation(order_id):
+    """Display order confirmation details."""
+
+    user_id = session.get("id")
+
+    if not user_id:
+        return redirect(url_for("login"))
+
+    try:
+        order = get_customer_order(order_id, user_id)
+
+    except Error:
+        app.logger.exception(
+            "Could not load order %s",
+            order_id
+        )
+        abort(503)
+
+    if order is None:
+        abort(404)
+
+    return render_template(
+        "user/order_confirmation.html",
+        order=order
+    )
 
 #-----------Extra Feature--------------------------
 # ==================================================

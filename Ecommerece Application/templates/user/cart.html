@@ -93,7 +93,7 @@
 
                             <div class="d-flex align-items-center gap-2 mt-2">
 
-                                <!-- Decrease -->
+                                <!-- Decrease Quantity -->
                                 <form
                                     action="{{ url_for('update_cart', product_id=item.id) }}"
                                     method="POST"
@@ -121,7 +121,7 @@
 
                                 <strong>{{ item.quantity }}</strong>
 
-                                <!-- Increase -->
+                                <!-- Increase Quantity -->
                                 <form
                                     action="{{ url_for('update_cart', product_id=item.id) }}"
                                     method="POST"
@@ -242,15 +242,30 @@
                         </strong>
                     </div>
 
-                    <button
-                        type="button"
-                        class="btn nx-checkout-btn"
-                        disabled
-                        title="Checkout functionality will be added next."
+                    <!-- Place Order Form -->
+                    <form
+                        method="POST"
+                        action="{{ url_for('place_order') }}"
                     >
-                        Proceed to Checkout
-                        <i class="bi bi-arrow-right"></i>
-                    </button>
+
+                        <input
+                            type="hidden"
+                            name="cart_token"
+                            value="{{ session.get('cart_token', '') }}"
+                        >
+
+                        <button
+                            type="submit"
+                            class="btn nx-checkout-btn"
+                            {% if items | rejectattr('available') | list or not session.get('cart_token') %}
+                                disabled
+                            {% endif %}
+                        >
+                            Place Order
+                            <i class="bi bi-arrow-right"></i>
+                        </button>
+
+                    </form>
 
                     <p class="nx-secure-note">
                         <i class="bi bi-shield-check"></i>
