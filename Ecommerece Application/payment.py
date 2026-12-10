@@ -60,3 +60,64 @@ def lock_customer_order(cursor,order_id,user_id):
     if order is None:
         abort(404,description ="order not found")
     return order
+
+def save_captured_payment(cursor,order_id,order,payment):
+    if(
+        payment.get('status') !="captured" or
+        payment.get("order_id") != order["RAZORPAY_ORDER_ID"]
+        or payment.get("amount") !=
+        order["PAYMENT_AMOUNT_PAISE"]
+        or payment.get("curremcy") != "INR"           
+    ):
+        abort(400,description="Payment capture could not be confirmed")
+        cursor.execute(
+            """UPDATE ORDERS SET RAZORPAY_PAYMENT_ID=%s,WHERE ORDER_ID=%s""",
+            (payment.get("id"),order_id),)
+@checkout.post("/orders/<int:order_id>/payment/start")
+def start_payment(order_id):
+    user_id = checkout_user()
+    with DatabaseConnection() as connection:
+        connection.start_transaction():
+        with connection.cursor(dictionary=True,
+                               buffered=True) as cursor:
+            order = lock_customer_order(cursor,order_id,user_id)
+            if order["RAZORPAY_PAYMENT_ID"]:
+                return {"paid":True}
+            if order["STATUS"] != "PENDING":
+                abort(409,
+                      description = "This order is \
+                unavailable for payment")
+            gateway_order_id = order["RAZORPAY_ORDER_ID"]
+            amount = order["PAYMENT_AMOUNT_PAISE"]
+            if gateway_order_id:
+                #recover a captured payment if browser closed before verfctn
+                payments = razorpay_request(
+                    "GET",f"/orders/{gateway_order_id}/payments"
+                )["items"]
+                for payment in payments:
+                    if payment["status"] == "captured":
+                        save_captured_payment(cursor,order_id,order,
+                                              payment)
+                        connection.commit()
+                        return {"paid":True}
+                if any(payment['status'] == "authorized" 
+                       for payment in payments):
+                    abort(409,description="Payment is processing \
+                    Check again shortly.")
+            else:
+                cursor.execute(
+                    """SELECT SUM(SUBTOTAL) AS total
+                    FROM ORDER_DETAILS WHERE ORDERID= %s
+                    """,(order_id,)
+                )
+                total = cursor.fetchone["total"]
+                if total is None or total <= 0:
+                    abort(409,description="This order has invalid total")
+                amount = int(total*100)
+                gateway_order = razorpay_request(
+                    "POST","/orders",
+                    {"amount":amount,
+                     "currency":"INR",
+                     "receipt":f"Shopzone-{order_id}",}
+                )
+                gateway_order_id = gateway_order["id"]
