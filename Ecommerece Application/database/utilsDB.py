@@ -543,15 +543,12 @@ def get_customer_order(order_id, user_id):
                 SELECT
                     o.ORDERID AS id,
                     o.STATUS AS status,
-                    ROUND(SUM(d.SUBTOTAL), 2) AS total
-                FROM ORDERS AS o
-                JOIN ORDER_DETAILS AS d
-                    ON d.ORDERID = o.ORDERID
-                WHERE o.ORDERID = %s
-                AND o.USERID = %s
-                GROUP BY o.ORDERID, o.STATUS
-                """,
-                (order_id, user_id)
+                    o.RAZORPAY_PAYMENT_ID AS payment_id,
+                    SUM(d.SUBTOTAL) AS total
+                    FROM ORDERS AS o
+                    JOIN ORDER_DETAILS AS d ON d.ORDERID=o.ORDERID
+                    WHERE o.ORDERID = %s AND o.USERID = %s
+                    GROUP BY o.ORDERID,o.STATUS,o.RAZORPAY_PAYMENT_ID""" 
             )
 
             return cursor.fetchone()

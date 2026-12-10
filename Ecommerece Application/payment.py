@@ -120,4 +120,17 @@ def start_payment(order_id):
                      "currency":"INR",
                      "receipt":f"Shopzone-{order_id}",}
                 )
-                gateway_order_id = gateway_order["id"]
+                gateway_order_id = gateway_order["id"],
+                cursor.execute(
+                    """UPDATE ORDERS
+                    SET RAZORPAY_ORDER_ID = %s,PAYMENT_AMOUNT_PAISE=%s
+                    WHERE ORDERID = %s""",(gateway_order_id,amount,order_id),
+                )
+                connection.commit()
+            return{
+                "paid":False,
+                "key":razorpay_keys()[0],
+                "razorpay_order_id":gateway_order_id,
+                "amount":amount,
+                "currency":"INR",
+            }

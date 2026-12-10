@@ -1224,10 +1224,13 @@ def order_confirmation(order_id):
 
     if order is None:
         abort(404)
-
+    if "payment_token" not in session:
+        session["payment_token"] = secrets.token_urlsafe(32)
     return render_template(
         "user/order_confirmation.html",
-        order=order
+        order=order,
+        payment_token =
+        session["payment_token"]
     )
 
 #-----------Extra Feature--------------------------
