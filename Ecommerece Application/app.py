@@ -1141,31 +1141,44 @@ def update_cart(product_id):
     return redirect(url_for("view_cart"))
 
 
-# ==================== ORDER ROUTES ====================
+# ==============================================
+# ORDER ROUTES
+# ==============================================
 
-# Place Order
+# PLACE ORDER
 @app.route('/orders', methods=['POST'])
 def place_order():
-    """Handle customer order placement."""
+    """Create a pending order from the customer's cart."""
 
     user_id = session.get("id")
 
+    # Check login
     if not user_id:
         return redirect(url_for("login"))
 
+    # Get cart
     cart = session.get("cart", {})
 
     if not cart:
-        flash("Add a product before placing an order.", "info")
+        flash(
+            "Add a product before placing an order.",
+            "info"
+        )
         return redirect(url_for("view_cart"))
 
     # Validate cart token
     expected_token = session.get("cart_token")
     submitted_token = request.form.get("cart_token", "")
 
-    if not expected_token or not secrets.compare_digest(
-        expected_token.encode("utf-8"),
-        submitted_token.encode("utf-8")
+    if (
+        not isinstance(expected_token, str)
+        or not isinstance(submitted_token, str)
+        or not expected_token
+        or not submitted_token
+        or not secrets.compare_digest(
+            expected_token,
+            submitted_token
+        )
     ):
         abort(400)
 
@@ -1174,7 +1187,9 @@ def place_order():
         expected_token.encode("utf-8")
     ).hexdigest()
 
+    # Create pending order
     try:
+
         order_id = create_pending_order(
             user_id,
             cart,
@@ -1182,56 +1197,120 @@ def place_order():
         )
 
     except ValueError as error:
+
         flash(str(error), "warning")
         return redirect(url_for("view_cart"))
 
     except Error:
+
         app.logger.exception(
             "Could not create order for user %s",
             user_id
         )
-        flash("Could not place the order. Please try again.", "danger")
+
+        flash(
+            "Could not place the order. Please try again.",
+            "danger"
+        )
+
         return redirect(url_for("view_cart"))
 
     # Clear cart after successful order creation
     session.pop("cart", None)
     session.pop("cart_token", None)
 
+    # Generate payment token
+    session["payment_token"] = secrets.token_urlsafe(32)
+
+    # Debug session values before redirect
+    for key, value in session.items():
+
+        app.logger.info(
+            "SESSION DEBUG: %s = %s",
+            key,
+            type(value).__name__
+        )
+
+        if callable(value):
+            app.logger.error(
+                "FUNCTION FOUND IN SESSION: %s",
+                key
+            )
+
+    # Redirect to order confirmation
     return redirect(
-        url_for("order_confirmation", order_id=order_id)
+        url_for(
+            "order_confirmation",
+            order_id=order_id
+        )
     )
 
 
-# Order Confirmation
+# ==============================================
+# ORDER CONFIRMATION
+# ==============================================
+
 @app.route('/orders/<int:order_id>/confirmation')
 def order_confirmation(order_id):
-    """Display order confirmation details."""
+    """Display order confirmation and payment options."""
 
     user_id = session.get("id")
 
+    # Check login
     if not user_id:
         return redirect(url_for("login"))
 
+    # Fetch customer order
     try:
-        order = get_customer_order(order_id, user_id)
+
+        order = get_customer_order(
+            order_id,
+            user_id
+        )
 
     except Error:
+
         app.logger.exception(
             "Could not load order %s",
             order_id
         )
+
         abort(503)
 
+    # Check order ownership and existence
     if order is None:
         abort(404)
-    if "payment_token" not in session:
-        session["payment_token"] = secrets.token_urlsafe(32)
+
+    # Generate payment token if not available
+    payment_token = session.get("payment_token")
+
+    if not isinstance(payment_token, str) or not payment_token:
+
+        payment_token = secrets.token_urlsafe(32)
+
+        session["payment_token"] = payment_token
+
+    # Debug session values
+    for key, value in session.items():
+
+        app.logger.info(
+            "CONFIRMATION SESSION: %s = %s",
+            key,
+            type(value).__name__
+        )
+
+        if callable(value):
+            app.logger.error(
+                "FUNCTION FOUND IN SESSION: %s",
+                key
+            )
+
     return render_template(
         "user/order_confirmation.html",
         order=order,
-        payment_token =
-        session["payment_token"]
+        payment_token=payment_token
     )
+
 
 #-----------Extra Feature--------------------------
 # ==================================================
