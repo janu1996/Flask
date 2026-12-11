@@ -1,0 +1,259 @@
+
+{% extends "base.html" %}
+
+{% block title %}Order Confirmation | NEXORA{% endblock %}
+
+{% block content %}
+
+<section class="nx-order-page">
+
+    <div class="nx-order-container">
+
+        <!-- SUCCESS HEADER -->
+        <div class="nx-order-header">
+
+            <div class="nx-order-success-icon">
+                <i class="bi bi-check-lg"></i>
+            </div>
+
+            <span class="nx-order-eyebrow">
+                ORDER CONFIRMATION
+            </span>
+
+            <h1>Thank You for Your Order!</h1>
+
+            <p>
+                Your order has been successfully placed.
+                We're getting everything ready for you.
+            </p>
+
+        </div>
+
+
+        <!-- ORDER DETAILS CARD -->
+        <div class="nx-order-card">
+
+            <div class="nx-order-card-header">
+
+                <div>
+                    <span class="nx-order-label">ORDER NUMBER</span>
+                    <h2>#{{ order.id }}</h2>
+                </div>
+
+                <span class="nx-order-status">
+                    {{ order.status }}
+                </span>
+
+            </div>
+
+
+            <div class="nx-order-divider"></div>
+
+
+            <!-- ORDER INFORMATION -->
+            <div class="nx-order-info-grid">
+
+                <div class="nx-order-info-item">
+                    <span class="nx-order-label">
+                        Order ID
+                    </span>
+                    <strong>#{{ order.id }}</strong>
+                </div>
+
+                <div class="nx-order-info-item">
+                    <span class="nx-order-label">
+                        Order Status
+                    </span>
+                    <strong>{{ order.status }}</strong>
+                </div>
+
+                <div class="nx-order-info-item">
+                    <span class="nx-order-label">
+                        Total Amount
+                    </span>
+                    <strong class="nx-order-amount">
+                        ₹{{ "%.2f"|format(order.total|float) }}
+                    </strong>
+                </div>
+
+            </div>
+
+
+            <div class="nx-order-divider"></div>
+
+
+            <!-- PAYMENT STATUS -->
+            <div class="nx-payment-section">
+
+                {% if order.payment_id %}
+
+                    <div class="nx-payment-success">
+
+                        <div class="nx-payment-icon">
+                            <i class="bi bi-shield-check"></i>
+                        </div>
+
+                        <div>
+                            <h3>Payment Successful!</h3>
+                            <p>
+                                Your payment has been verified securely.
+                            </p>
+                        </div>
+
+                    </div>
+
+                    <div class="nx-payment-reference">
+                        <span>Payment Reference</span>
+                        <strong>{{ order.payment_id }}</strong>
+                    </div>
+
+                {% elif order.status == "PENDING" %}
+
+                    <div class="nx-payment-pending">
+
+                        <div class="nx-payment-icon">
+                            <i class="bi bi-credit-card"></i>
+                        </div>
+
+                        <div>
+                            <h3>Complete Your Payment</h3>
+                            <p>
+                                Your order is awaiting payment.
+                                Complete your payment securely using Razorpay.
+                            </p>
+                        </div>
+
+                    </div>
+
+                    <button
+                        type="button"
+                        id="razorpay-pay"
+                        class="nx-pay-button"
+                        data-start-url="{{ url_for('checkout.start_payment', order_id=order.id) }}"
+                        data-verify-url="{{ url_for('checkout.verify_payment', order_id=order.id) }}"
+                        data-token="{{ payment_token }}">
+
+                        <i class="bi bi-lock-fill"></i>
+                        Pay ₹{{ "%.2f"|format(order.total|float) }} Securely
+
+                    </button>
+
+                    <p class="nx-payment-secure-note">
+                        <i class="bi bi-shield-lock"></i>
+                        Secure payment powered by Razorpay
+                    </p>
+
+                    <p
+                        id="payment-message"
+                        class="nx-payment-message"
+                        role="status"
+                        aria-live="polite">
+                    </p>
+
+                {% else %}
+
+                    <div class="nx-payment-pending">
+                        <div class="nx-payment-icon">
+                            <i class="bi bi-info-circle"></i>
+                        </div>
+
+                        <div>
+                            <h3>Order Status: {{ order.status }}</h3>
+                            <p>
+                                Your order is currently not available for payment.
+                            </p>
+                        </div>
+                    </div>
+
+                {% endif %}
+
+            </div>
+
+        </div>
+
+
+        <!-- ORDER TIMELINE -->
+        <div class="nx-order-timeline-card">
+
+            <h3>What's Next?</h3>
+
+            <div class="nx-order-timeline">
+
+                <div class="nx-timeline-item active">
+                    <span class="nx-timeline-icon">
+                        <i class="bi bi-check-lg"></i>
+                    </span>
+
+                    <div>
+                        <strong>Order Placed</strong>
+                        <p>Your order has been created.</p>
+                    </div>
+                </div>
+
+                <div class="nx-timeline-item">
+                    <span class="nx-timeline-icon">
+                        <i class="bi bi-box-seam"></i>
+                    </span>
+
+                    <div>
+                        <strong>Processing</strong>
+                        <p>Your order will be prepared.</p>
+                    </div>
+                </div>
+
+                <div class="nx-timeline-item">
+                    <span class="nx-timeline-icon">
+                        <i class="bi bi-truck"></i>
+                    </span>
+
+                    <div>
+                        <strong>Delivery</strong>
+                        <p>Your order will be on its way.</p>
+                    </div>
+                </div>
+
+            </div>
+
+        </div>
+
+
+        <!-- ACTION BUTTONS -->
+        <div class="nx-order-actions">
+
+            <a href="{{ url_for('products') }}"
+               class="nx-continue-button">
+
+                <i class="bi bi-bag"></i>
+                Continue Shopping
+
+            </a>
+
+            <a href="{{ url_for('home') }}"
+               class="nx-home-button">
+
+                Back to Home
+
+            </a>
+
+        </div>
+
+    </div>
+
+</section>
+
+
+{% if not order.payment_id and order.status == "PENDING" %}
+
+<script
+    src="https://checkout.razorpay.com/v1/checkout.js"
+    defer>
+</script>
+
+<script
+    src="{{ url_for('static', filename='js/checkout.js') }}"
+    defer>
+</script>
+
+{% endif %}
+
+{% endblock %}
