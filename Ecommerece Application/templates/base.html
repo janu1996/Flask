@@ -161,24 +161,34 @@
                 </a>
 
                 <!-- LOGIN / LOGOUT -->
-                {% if session.get('id') %}
-                    <a href="{{ url_for('logout') }}"
-                       class="btn nx-btn nx-btn-outline">
-                        Logout
-                    </a>
-                {% else %}
-                    <a href="{{ url_for('login') }}"
-                       class="btn nx-btn nx-btn-outline">
-                        Login
-                    </a>
+{% if session.get('id') %}
 
-                    <a href="{{ url_for('register') }}"
-                       class="btn nx-btn nx-btn-primary">
-                        Join NEXORA
-                        <i class="bi bi-arrow-up-right"></i>
-                    </a>
-                {% endif %}
+    <!-- MY ORDERS -->
+    <a href="{{ url_for('order_history') }}"
+       class="btn nx-btn nx-btn-outline">
+        <i class="bi bi-box-seam me-1"></i>
+        My Orders
+    </a>
 
+    <a href="{{ url_for('logout') }}"
+       class="btn nx-btn nx-btn-outline">
+        Logout
+    </a>
+
+{% else %}
+
+    <a href="{{ url_for('login') }}"
+       class="btn nx-btn nx-btn-outline">
+        Login
+    </a>
+
+    <a href="{{ url_for('register') }}"
+       class="btn nx-btn nx-btn-primary">
+        Join NEXORA
+        <i class="bi bi-arrow-up-right"></i>
+    </a>
+
+{% endif %}
             </div>
         </div>
     </div>

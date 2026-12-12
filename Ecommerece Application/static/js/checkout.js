@@ -36,8 +36,15 @@ payButton.addEventListener("click", async () => {
             order_id: order.razorpay_order_id,
             amount: order.amount,
             currency: order.currency,
-            name: "ShopZone",
-            description: "Test order payment",
+
+            // NEXORA Branding
+            name: "NEXORA",
+            description: "Your NEXORA Order Payment",
+
+            theme: {
+                color: "#7951dc"
+            },
+
             handler: async (payment) => {
                 paymentMessage.textContent = "Verifying payment…";
 
@@ -49,6 +56,7 @@ payButton.addEventListener("click", async () => {
                     payButton.disabled = false;
                 }
             },
+
             modal: {
                 ondismiss() {
                     paymentMessage.textContent =
@@ -65,6 +73,7 @@ payButton.addEventListener("click", async () => {
 
         paymentMessage.textContent = "";
         razorpay.open();
+
     } catch (error) {
         paymentMessage.textContent = error.message;
         payButton.disabled = false;

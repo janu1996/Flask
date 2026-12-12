@@ -1,7 +1,7 @@
 
 from database.connection import DatabaseConnection
 from hmac import compare_digest
-from decimal import Decimal
+from decimal import Decimal, InvalidOperation
 from mysql.connector import IntegrityError, errorcode
 
 
@@ -21,8 +21,12 @@ class AuthQueries:
                 cursor.execute(
                     """
                     INSERT INTO USERS (
-                        USERNAME, EMAIL, PHONE,
-                        HASHPASSWORD, ROLE, IS_VERIFIED
+                        USERNAME,
+                        EMAIL,
+                        PHONE,
+                        HASHPASSWORD,
+                        ROLE,
+                        IS_VERIFIED
                     )
                     VALUES (%s, %s, %s, %s, 'USER', FALSE)
                     """,
@@ -99,7 +103,9 @@ class AuthQueries:
     def verifyCode(user_id, code_hash):
 
         with DatabaseConnection() as connection:
-            with connection.cursor(dictionary=True) as cursor:
+            with connection.cursor(
+                dictionary=True
+            ) as cursor:
 
                 cursor.execute(
                     """
@@ -193,7 +199,9 @@ class AuthQueries:
     def resetPassword(user_id, code_hash, new_password_hash):
 
         with DatabaseConnection() as connection:
-            with connection.cursor(dictionary=True) as cursor:
+            with connection.cursor(
+                dictionary=True
+            ) as cursor:
 
                 cursor.execute(
                     """
@@ -485,9 +493,15 @@ def create_pending_order(user_id, cart, checkout_key):
                         )
 
                     # VALIDATE PRODUCT PRICE
-                    price = Decimal(
-                        str(product["SALEPRICE"])
-                    ).quantize(Decimal("0.01"))
+                    try:
+                        price = Decimal(
+                            str(product["SALEPRICE"])
+                        ).quantize(Decimal("0.01"))
+
+                    except (InvalidOperation, TypeError, ValueError):
+                        raise ValueError(
+                            f"Invalid price for {product['PRODUCTNAME']}."
+                        )
 
                     if price <= 0:
 
@@ -526,9 +540,8 @@ def create_pending_order(user_id, cart, checkout_key):
             raise
 
 
-
 # ==============================================
-# GET CUSTOMER ORDER
+# GET CUSTOMER ORDER - SINGLE ORDER
 # ==============================================
 
 def get_customer_order(order_id, user_id):
@@ -547,19 +560,125 @@ def get_customer_order(order_id, user_id):
                     o.STATUS AS status,
                     o.RAZORPAY_ORDER_ID AS razorpay_order_id,
                     o.RAZORPAY_PAYMENT_ID AS payment_id,
-                    ROUND(SUM(d.SUBTOTAL), 2) AS total
+
+                    COALESCE(
+                        o.PAYMENT_AMOUNT_PAISE / 100,
+                        SUM(d.SUBTOTAL),
+                        0
+                    ) AS total,
+
+                    o.CREATED_AT AS created_at
+
                 FROM ORDERS AS o
-                JOIN ORDER_DETAILS AS d
+
+                LEFT JOIN ORDER_DETAILS AS d
                     ON d.ORDERID = o.ORDERID
+
                 WHERE o.ORDERID = %s
                   AND o.USERID = %s
+
                 GROUP BY
                     o.ORDERID,
                     o.STATUS,
                     o.RAZORPAY_ORDER_ID,
-                    o.RAZORPAY_PAYMENT_ID
+                    o.RAZORPAY_PAYMENT_ID,
+                    o.PAYMENT_AMOUNT_PAISE,
+                    o.CREATED_AT
                 """,
                 (order_id, user_id)
             )
 
             return cursor.fetchone()
+
+
+# ==============================================
+# GET CUSTOMER ORDERS - ORDER HISTORY
+# ==============================================
+
+def get_customer_orders(user_id):
+
+    with DatabaseConnection() as connection:
+
+        with connection.cursor(
+            dictionary=True,
+            buffered=True
+        ) as cursor:
+
+            cursor.execute(
+                """
+                SELECT
+                    o.ORDERID AS id,
+                    o.STATUS AS status,
+                    o.CREATED_AT AS created_at,
+                    o.RAZORPAY_PAYMENT_ID AS payment_id,
+
+                    COALESCE(
+                        o.PAYMENT_AMOUNT_PAISE / 100,
+                        SUM(d.SUBTOTAL),
+                        0
+                    ) AS total,
+
+                    COALESCE(
+                        SUM(d.QUANTITY),
+                        0
+                    ) AS item_count
+
+                FROM ORDERS AS o
+
+                LEFT JOIN ORDER_DETAILS AS d
+                    ON d.ORDERID = o.ORDERID
+
+                WHERE o.USERID = %s
+
+                GROUP BY
+                    o.ORDERID,
+                    o.STATUS,
+                    o.CREATED_AT,
+                    o.RAZORPAY_PAYMENT_ID,
+                    o.PAYMENT_AMOUNT_PAISE
+
+                ORDER BY o.ORDERID DESC
+                """,
+                (user_id,)
+            )
+
+            return cursor.fetchall()
+
+
+# ==============================================
+# GET ORDER INVOICE ITEMS
+# ==============================================
+
+def get_order_invoice_items(order_id, user_id):
+
+    with DatabaseConnection() as connection:
+
+        with connection.cursor(
+            dictionary=True,
+            buffered=True
+        ) as cursor:
+
+            cursor.execute(
+                """
+                SELECT
+                    p.PRODUCTNAME AS name,
+                    d.QUANTITY AS quantity,
+                    d.PRICE AS price,
+                    d.SUBTOTAL AS subtotal
+
+                FROM ORDER_DETAILS AS d
+
+                JOIN PRODUCTS AS p
+                    ON p.PRODUCTID = d.PRODUCTID
+
+                JOIN ORDERS AS o
+                    ON o.ORDERID = d.ORDERID
+
+                WHERE o.ORDERID = %s
+                  AND o.USERID = %s
+                  AND o.RAZORPAY_PAYMENT_ID IS NOT NULL
+                """,
+                (order_id, user_id)
+            )
+
+            return cursor.fetchall()

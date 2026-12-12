@@ -17,14 +17,28 @@
             </div>
 
             <span class="nx-order-eyebrow">
-                ORDER CONFIRMED!
+                {% if order.payment_id %}
+                    ORDER CONFIRMED!
+                {% else %}
+                    ORDER PLACED!
+                {% endif %}
             </span>
 
-            <h1>Thank You for Your Order!</h1>
+            <h1>
+                {% if order.payment_id %}
+                    Thank You for Your Order!
+                {% else %}
+                    Thank You!
+                {% endif %}
+            </h1>
 
             <p>
                 Your order has been successfully placed.
-                We're getting everything ready for you.
+                {% if order.payment_id %}
+                    Your payment is confirmed. We're getting everything ready for you.
+                {% else %}
+                    Complete your payment to confirm your purchase.
+                {% endif %}
             </p>
 
         </div>
@@ -87,6 +101,7 @@
 
                 {% if order.payment_id %}
 
+                    <!-- PAYMENT SUCCESS -->
                     <div class="nx-payment-success">
 
                         <div class="nx-payment-icon">
@@ -102,13 +117,28 @@
 
                     </div>
 
+                    <!-- PAYMENT REFERENCE -->
                     <div class="nx-payment-reference">
+
                         <span>Payment Reference</span>
+
                         <strong>{{ order.payment_id }}</strong>
+
                     </div>
+
+                    <!-- VIEW INVOICE -->
+                    <a href="{{ url_for('order_invoice', order_id=order.id) }}"
+                       class="nx-pay-button">
+
+                        <i class="bi bi-receipt"></i>
+                        View Invoice
+
+                    </a>
+
 
                 {% elif order.status == "PENDING" %}
 
+                    <!-- PAYMENT PENDING -->
                     <div class="nx-payment-pending">
 
                         <div class="nx-payment-icon">
@@ -117,6 +147,7 @@
 
                         <div>
                             <h3>Complete Your Payment</h3>
+
                             <p>
                                 Your order is awaiting payment.
                                 Complete your payment securely using Razorpay.
@@ -125,6 +156,7 @@
 
                     </div>
 
+                    <!-- RAZORPAY PAYMENT BUTTON -->
                     <button
                         type="button"
                         id="razorpay-pay"
@@ -134,6 +166,7 @@
                         data-token="{{ payment_token }}">
 
                         <i class="bi bi-lock-fill"></i>
+
                         Pay ₹{{ "%.2f"|format(order.total|float) }} Securely
 
                     </button>
@@ -150,19 +183,24 @@
                         aria-live="polite">
                     </p>
 
+
                 {% else %}
 
+                    <!-- OTHER PAYMENT STATUS -->
                     <div class="nx-payment-pending">
+
                         <div class="nx-payment-icon">
                             <i class="bi bi-info-circle"></i>
                         </div>
 
                         <div>
                             <h3>Order Status: {{ order.status }}</h3>
+
                             <p>
                                 Your order is currently not available for payment.
                             </p>
                         </div>
+
                     </div>
 
                 {% endif %}
@@ -180,6 +218,7 @@
             <div class="nx-order-timeline">
 
                 <div class="nx-timeline-item active">
+
                     <span class="nx-timeline-icon">
                         <i class="bi bi-check-lg"></i>
                     </span>
@@ -188,9 +227,12 @@
                         <strong>Order Placed</strong>
                         <p>Your order has been created.</p>
                     </div>
+
                 </div>
 
+
                 <div class="nx-timeline-item">
+
                     <span class="nx-timeline-icon">
                         <i class="bi bi-box-seam"></i>
                     </span>
@@ -199,9 +241,12 @@
                         <strong>Processing</strong>
                         <p>Your order will be prepared.</p>
                     </div>
+
                 </div>
 
+
                 <div class="nx-timeline-item">
+
                     <span class="nx-timeline-icon">
                         <i class="bi bi-truck"></i>
                     </span>
@@ -210,6 +255,7 @@
                         <strong>Delivery</strong>
                         <p>Your order will be on its way.</p>
                     </div>
+
                 </div>
 
             </div>
@@ -242,17 +288,18 @@
 </section>
 
 
+<!-- RAZORPAY SCRIPTS -->
 {% if not order.payment_id and order.status == "PENDING" %}
 
-<script
-    src="https://checkout.razorpay.com/v1/checkout.js"
-    defer>
-</script>
+    <script
+        src="https://checkout.razorpay.com/v1/checkout.js"
+        defer>
+    </script>
 
-<script
-    src="{{ url_for('static', filename='js/checkout.js') }}"
-    defer>
-</script>
+    <script
+        src="{{ url_for('static', filename='js/checkout.js') }}"
+        defer>
+    </script>
 
 {% endif %}
 

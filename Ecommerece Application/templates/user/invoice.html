@@ -1,0 +1,203 @@
+
+{% extends "base.html" %}
+
+{% block title %}Invoice #{{ order.id }} | NEXORA{% endblock %}
+
+{% block content %}
+
+<section class="nx-invoice-page">
+
+    <div class="nx-invoice-container">
+
+        <!-- BACK LINK -->
+        <div class="nx-invoice-navigation">
+
+            <a href="{{ url_for('order_history') }}">
+                <i class="bi bi-arrow-left"></i>
+                Back to My Orders
+            </a>
+
+        </div>
+
+
+        <!-- INVOICE CARD -->
+        <div class="nx-invoice-card">
+
+            <!-- INVOICE HEADER -->
+            <div class="nx-invoice-header">
+
+                <div class="nx-invoice-brand">
+
+                    <div class="nx-invoice-brand-icon">
+                        <i class="bi bi-bag-heart-fill"></i>
+                    </div>
+
+                    <div>
+                        <h2>NEXORA<span>.</span></h2>
+                        <p>Your style. Your choice.</p>
+                    </div>
+
+                </div>
+
+
+                <div class="nx-invoice-heading">
+
+                    <span>PAYMENT RECEIPT</span>
+
+                    <h1>INVOICE</h1>
+
+                    <strong>#NX-{{ order.id }}</strong>
+
+                </div>
+
+            </div>
+
+
+            <!-- INVOICE DETAILS -->
+            <div class="nx-invoice-details">
+
+                <div class="nx-invoice-detail">
+
+                    <span>INVOICE NUMBER</span>
+                    <strong>#NX-{{ order.id }}</strong>
+
+                </div>
+
+
+                <div class="nx-invoice-detail">
+
+                    <span>ORDER STATUS</span>
+
+                    <strong class="nx-invoice-paid">
+                        <i class="bi bi-check-circle-fill"></i>
+                        Payment Successful
+                    </strong>
+
+                </div>
+
+
+                <div class="nx-invoice-detail">
+
+                    <span>PAYMENT REFERENCE</span>
+                    <strong class="nx-invoice-reference">
+                        {{ order.payment_id }}
+                    </strong>
+
+                </div>
+
+            </div>
+
+
+            <!-- PRODUCTS TABLE -->
+            <div class="nx-invoice-table-wrap">
+
+                <table class="nx-invoice-table">
+
+                    <thead>
+                        <tr>
+                            <th>PRODUCT</th>
+                            <th>QUANTITY</th>
+                            <th>UNIT PRICE</th>
+                            <th>SUBTOTAL</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+
+                        {% for item in items %}
+
+                            <tr>
+
+                                <td class="nx-invoice-product">
+                                    {{ item.name }}
+                                </td>
+
+                                <td>
+                                    {{ item.quantity }}
+                                </td>
+
+                                <td>
+                                    ₹{{ "%.2f"|format(item.price|float) }}
+                                </td>
+
+                                <td class="nx-invoice-subtotal">
+                                    ₹{{ "%.2f"|format(item.subtotal|float) }}
+                                </td>
+
+                            </tr>
+
+                        {% endfor %}
+
+                    </tbody>
+
+                </table>
+
+            </div>
+
+
+            <!-- TOTAL -->
+            <div class="nx-invoice-total">
+
+                <div>
+                    <span>Total Paid</span>
+
+                    <p>
+                        <i class="bi bi-shield-check"></i>
+                        Payment recorded successfully.
+                    </p>
+                </div>
+
+                <strong>
+                    ₹{{ "%.2f"|format(order.total|float) }}
+                </strong>
+
+            </div>
+
+
+            <!-- INVOICE FOOTER -->
+            <div class="nx-invoice-footer">
+
+                <div>
+                    <h3>Thank you for shopping with NEXORA!</h3>
+
+                    <p>
+                        We appreciate your trust.
+                        We hope to see you again soon.
+                    </p>
+                </div>
+
+                <i class="bi bi-heart-fill"></i>
+
+            </div>
+
+        </div>
+
+
+        <!-- INVOICE ACTIONS -->
+        <div class="nx-invoice-actions">
+
+            <button type="button"
+                    class="nx-invoice-print"
+                    onclick="window.print()">
+
+                <i class="bi bi-printer"></i>
+                Print / Save as PDF
+
+            </button>
+
+
+            <a href="{{ url_for('order_history') }}"
+               class="nx-invoice-back">
+
+                <i class="bi bi-bag"></i>
+                My Orders
+
+            </a>
+
+        </div>
+
+    </div>
+
+</section>
+
+{% endblock %}

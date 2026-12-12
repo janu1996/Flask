@@ -1,0 +1,216 @@
+
+{% extends "base.html" %}
+
+{% block title %}My Orders | NEXORA{% endblock %}
+
+{% block content %}
+
+<section class="nx-orders-page">
+
+    <div class="nx-orders-container">
+
+        <!-- PAGE HEADING -->
+        <div class="nx-orders-header">
+
+            <div>
+                <span class="nx-orders-eyebrow">
+                    YOUR NEXORA EXPERIENCE
+                </span>
+
+                <h1>My Orders</h1>
+
+                <p>
+                    Track your purchases and view your order invoices.
+                </p>
+            </div>
+
+            <a href="{{ url_for('products') }}"
+               class="nx-orders-continue">
+
+                <i class="bi bi-arrow-left"></i>
+                Continue Shopping
+
+            </a>
+
+        </div>
+
+
+        <!-- ORDER LIST -->
+        {% if orders %}
+
+            <div class="nx-orders-list">
+
+                {% for order in orders %}
+
+                    <article class="nx-order-card">
+
+                        <!-- CARD HEADER -->
+                        <div class="nx-order-card-header">
+
+                            <div class="nx-order-heading">
+
+                                <div class="nx-order-icon">
+                                    <i class="bi bi-bag-check"></i>
+                                </div>
+
+                                <div>
+                                    <span class="nx-order-label">
+                                        ORDER NUMBER
+                                    </span>
+
+                                    <h2>#{{ order.id }}</h2>
+                                </div>
+
+                            </div>
+
+
+                            {% set status = order.status|upper %}
+
+                            <span class="nx-order-status
+                                {% if status == 'DELIVERED' %}
+                                    status-delivered
+                                {% elif status in ['SHIPPED', 'OUT_FOR_DELIVERY'] %}
+                                    status-shipped
+                                {% elif status in ['CANCELLED', 'FAILED'] %}
+                                    status-cancelled
+                                {% elif status == 'PENDING' %}
+                                    status-pending
+                                {% endif %}">
+
+                                <i class="bi bi-circle-fill"></i>
+                                {{ order.status|title }}
+
+                            </span>
+
+                        </div>
+
+
+                        <!-- ORDER INFORMATION -->
+                        <div class="nx-order-info-grid">
+
+                            <div class="nx-order-info-item">
+
+                                <span>ORDER DATE</span>
+
+                                <strong>
+                                    {% if order.created_at %}
+                                        {{ order.created_at.strftime("%d %b %Y") }}
+                                    {% else %}
+                                        --
+                                    {% endif %}
+                                </strong>
+
+                            </div>
+
+
+                            <div class="nx-order-info-item">
+
+                                <span>ITEMS</span>
+
+                                <strong>
+                                    {{ order.item_count or 0 }}
+                                </strong>
+
+                            </div>
+
+
+                            <div class="nx-order-info-item">
+
+                                <span>TOTAL AMOUNT</span>
+
+                                <strong class="nx-order-total">
+                                    ₹{{ "%.2f"|format(order.total|float) }}
+                                </strong>
+
+                            </div>
+
+
+                            <div class="nx-order-info-item">
+
+                                <span>PAYMENT</span>
+
+                                {% if order.payment_id %}
+
+                                    <strong class="nx-payment-status payment-paid">
+                                        <i class="bi bi-check-circle-fill"></i>
+                                        Paid
+                                    </strong>
+
+                                {% else %}
+
+                                    <strong class="nx-payment-status payment-pending">
+                                        <i class="bi bi-clock-fill"></i>
+                                        Pending
+                                    </strong>
+
+                                {% endif %}
+
+                            </div>
+
+                        </div>
+
+
+                        <!-- ORDER ACTIONS -->
+                        <div class="nx-order-actions">
+
+                            <a href="{{ url_for('order_confirmation', order_id=order.id) }}"
+                               class="nx-view-order">
+
+                                <i class="bi bi-eye"></i>
+                                View Order
+
+                            </a>
+
+
+                            {% if order.payment_id %}
+
+                                <a href="{{ url_for('order_invoice', order_id=order.id) }}"
+                                   class="nx-view-invoice">
+
+                                    <i class="bi bi-receipt"></i>
+                                    View Invoice
+
+                                </a>
+
+                            {% endif %}
+
+                        </div>
+
+                    </article>
+
+                {% endfor %}
+
+            </div>
+
+
+        {% else %}
+
+            <!-- EMPTY ORDERS -->
+            <div class="nx-orders-empty">
+
+                <i class="bi bi-bag-x"></i>
+
+                <h3>No orders yet!</h3>
+
+                <p>
+                    Your shopping journey starts here.
+                    Discover something you love at NEXORA.
+                </p>
+
+                <a href="{{ url_for('products') }}"
+                   class="nx-view-order">
+
+                    <i class="bi bi-bag"></i>
+                    Start Shopping
+
+                </a>
+
+            </div>
+
+        {% endif %}
+
+    </div>
+
+</section>
+
+{% endblock %}

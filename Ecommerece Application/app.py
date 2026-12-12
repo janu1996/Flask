@@ -34,7 +34,9 @@ from database.utilsDB import (
     get_product_by_id,
     get_product_categories,
     create_pending_order,
-    get_customer_order
+    get_customer_order,
+    get_customer_orders,
+    get_order_invoice_items
 )
 
 from utils import (
@@ -1310,6 +1312,115 @@ def order_confirmation(order_id):
         order=order,
         payment_token=payment_token
     )
+
+
+
+# ==================================================
+# ORDER HISTORY
+# ==================================================
+
+@app.route("/orders", methods=["GET"])
+def order_history():
+
+    user_id = session.get("id")
+
+    # Check user login
+    if not user_id:
+
+        flash(
+            "Please login to view your orders.",
+            "info"
+        )
+
+        return redirect(url_for("login"))
+
+    try:
+
+        # Fetch ALL orders belonging to logged-in user
+        orders = get_customer_orders(user_id)
+
+        return render_template(
+            "user/order_history.html",
+            orders=orders
+        )
+
+    except Error:
+
+        app.logger.exception(
+            "Could not load customer order history."
+        )
+
+        flash(
+            "Unable to load your orders right now.",
+            "danger"
+        )
+
+        return redirect(url_for("products"))
+
+
+# ==================================================
+# ORDER INVOICE
+# ==================================================
+
+@app.route(
+    "/orders/<int:order_id>/invoice",
+    methods=["GET"]
+)
+def order_invoice(order_id):
+
+    user_id = session.get("id")
+
+    # Check user login
+    if not user_id:
+
+        flash(
+            "Please login to view your invoice.",
+            "info"
+        )
+
+        return redirect(url_for("login"))
+
+    try:
+
+        # Fetch specific order belonging to logged-in user
+        order = get_customer_order(
+            order_id,
+            user_id
+        )
+
+        # Check order and payment status
+        if not order or not order.get("payment_id"):
+
+            abort(404)
+
+        # Fetch invoice products
+        items = get_order_invoice_items(
+            order_id,
+            user_id
+        )
+
+        if not items:
+
+            abort(404)
+
+        return render_template(
+            "user/invoice.html",
+            order=order,
+            items=items
+        )
+
+    except Error:
+
+        app.logger.exception(
+            "Could not generate order invoice."
+        )
+
+        flash(
+            "Unable to generate your invoice right now.",
+            "danger"
+        )
+
+        return redirect(url_for("order_history"))
 
 
 #-----------Extra Feature--------------------------
