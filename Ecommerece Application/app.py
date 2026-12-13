@@ -36,7 +36,9 @@ from database.utilsDB import (
     create_pending_order,
     get_customer_order,
     get_customer_orders,
-    get_order_invoice_items
+    get_order_invoice_items,
+    get_order_items_for_reorder,
+    hide_customer_order
 )
 
 from utils import (
@@ -1557,6 +1559,192 @@ def view_wishlist():
         "user/wishlist.html",
         wishlist_items=wishlist_items
     )
+
+
+# ==================================================
+# REORDER PREVIOUS ORDER
+# ==================================================
+
+@app.route("/orders/<int:order_id>/reorder", methods=["POST"])
+def reorder_order(order_id):
+
+    user_id = session.get("id")
+
+    if not user_id:
+        flash("Please login to reorder.", "info")
+        return redirect(url_for("login"))
+
+    # CSRF token validation
+    expected_token = session.get("cart_token")
+    submitted_token = request.form.get("cart_token", "")
+
+    if (
+        not isinstance(expected_token, str)
+        or not isinstance(submitted_token, str)
+        or not expected_token
+        or not submitted_token
+        or not secrets.compare_digest(expected_token, submitted_token)
+    ):
+        abort(400)
+
+    try:
+        # Get products from the previous order
+        order_items = get_order_items_for_reorder(
+            order_id,
+            user_id
+        )
+
+        if not order_items:
+            flash(
+                "This order is unavailable for reorder.",
+                "warning"
+            )
+            return redirect(url_for("order_history"))
+
+        current_cart = session.get("cart", {})
+
+        if not isinstance(current_cart, dict):
+            current_cart = {}
+
+        # Create a clean copy of the existing cart
+        updated_cart = {}
+
+        for key, value in current_cart.items():
+            try:
+                product_id = int(key)
+                quantity = int(value)
+            except (TypeError, ValueError):
+                continue
+
+            if product_id > 0 and quantity > 0:
+                updated_cart[str(product_id)] = quantity
+
+        # Validate old-order products
+        for item in order_items:
+
+            product_id = int(item["product_id"])
+            old_quantity = int(item["quantity"] or 0)
+
+            if old_quantity <= 0:
+                continue
+
+            product = get_product_by_id(product_id)
+
+            if not product:
+                raise ValueError(
+                    "One or more products are no longer available."
+                )
+
+            try:
+                stock = int(product.get("quantity") or 0)
+                current_price = Decimal(
+                    str(product.get("price"))
+                )
+            except (TypeError, ValueError, ArithmeticError):
+                raise ValueError(
+                    f"Invalid price or stock for {product['name']}."
+                )
+
+            if current_price <= 0:
+                raise ValueError(
+                    f"Price unavailable for {product['name']}."
+                )
+
+            key = str(product_id)
+
+            new_quantity = (
+                updated_cart.get(key, 0) + old_quantity
+            )
+
+            if stock <= 0 or new_quantity > stock:
+                raise ValueError(
+                    f"Insufficient stock for {product['name']}. "
+                    f"Available stock: {stock}."
+                )
+
+            updated_cart[key] = new_quantity
+
+        if not updated_cart:
+            flash(
+                "No available products to reorder.",
+                "warning"
+            )
+            return redirect(url_for("order_history"))
+
+        # Update cart
+        session["cart"] = updated_cart
+        session.modified = True
+
+        flash(
+            "Previous order products added to your cart. "
+            "Current prices will apply at checkout.",
+            "success"
+        )
+
+        return redirect(url_for("view_cart"))
+
+    except (Error, ValueError, TypeError, ArithmeticError):
+
+        app.logger.exception(
+            "Reorder failed for order %s",
+            order_id
+        )
+
+        flash(
+            "Unable to reorder. Please check product availability.",
+            "warning"
+        )
+
+        return redirect(url_for("order_history"))
+
+
+# ==================================================
+# DELETE ORDER FROM HISTORY (SOFT HIDE)
+# ==================================================
+
+
+@app.route("/orders/<int:order_id>/hide", methods=["POST"])
+def hide_order(order_id):
+
+    user_id = session.get("id")
+
+    if not user_id:
+        return redirect(url_for("login"))
+
+    expected_token = session.get("cart_token")
+    submitted_token = request.form.get("cart_token", "")
+
+    if (
+        not expected_token
+        or not submitted_token
+        or not secrets.compare_digest(
+            expected_token,
+            submitted_token
+        )
+    ):
+        abort(400)
+
+    try:
+        hidden = hide_customer_order(order_id, user_id)
+
+        if hidden:
+            flash(
+                "Order successfully removed from My Orders.",
+                "success"
+            )
+        else:
+            flash(
+                "Order not found or already removed.",
+                "warning"
+            )
+
+    except Error:
+        app.logger.exception("Order history deletion failed")
+        flash("Unable to remove order.", "danger")
+
+    return redirect(url_for("order_history"))
+
+
 
 # ==================================================
 # LOGOUT

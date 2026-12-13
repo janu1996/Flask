@@ -6207,3 +6207,685 @@ section.py-5:has(.row.g-4.align-items-center.bg-white) .col-md-7 a.btn-outline-d
         width: 100% !important;
     }
 }
+
+
+/* ==========================================
+   NEXORA - MY ORDERS PAGE
+========================================== */
+
+.nx-orders-page {
+    min-height: 75vh;
+    padding: 65px 20px 85px;
+    background: #faf8ff;
+}
+
+.nx-orders-container {
+    width: 100%;
+    max-width: 1150px;
+    margin: 0 auto;
+}
+
+/* PAGE HEADER */
+
+.nx-orders-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 20px;
+    margin-bottom: 35px;
+}
+
+.nx-orders-eyebrow {
+    display: inline-block;
+    color: #7951dc;
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 2px;
+    margin-bottom: 10px;
+}
+
+.nx-orders-header h1 {
+    color: #28164e;
+    font-size: clamp(30px, 5vw, 42px);
+    font-weight: 800;
+    margin: 0 0 10px;
+}
+
+.nx-orders-header p {
+    color: #77718a;
+    font-size: 15px;
+    margin: 0;
+}
+
+.nx-orders-continue {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 9px;
+    padding: 12px 19px;
+    border: 1px solid #e5ddfa;
+    border-radius: 12px;
+    background: #fff;
+    color: #6941c6;
+    text-decoration: none;
+    font-size: 13px;
+    font-weight: 700;
+    transition: 0.25s ease;
+}
+
+.nx-orders-continue:hover {
+    background: #7951dc;
+    color: #fff;
+    border-color: #7951dc;
+    transform: translateY(-2px);
+}
+
+/* ORDERS LIST */
+
+.nx-orders-list {
+    display: flex;
+    flex-direction: column;
+    gap: 22px;
+}
+
+/* ORDER CARD */
+
+.nx-order-card {
+    background: #fff;
+    border: 1px solid #eee8fa;
+    border-radius: 20px;
+    padding: 25px;
+    box-shadow: 0 8px 30px rgba(57, 32, 105, 0.045);
+    transition: 0.25s ease;
+}
+
+.nx-order-card:hover {
+    box-shadow: 0 12px 35px rgba(57, 32, 105, 0.09);
+    transform: translateY(-2px);
+}
+
+/* CARD HEADER */
+
+.nx-order-card-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 15px;
+    padding-bottom: 22px;
+    border-bottom: 1px solid #f0ebf8;
+}
+
+.nx-order-heading {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+}
+
+.nx-order-icon {
+    width: 48px;
+    height: 48px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 14px;
+    background: #f0eaff;
+    color: #7951dc;
+    font-size: 21px;
+}
+
+.nx-order-label {
+    display: block;
+    color: #938ba5;
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 1px;
+    margin-bottom: 4px;
+}
+
+.nx-order-heading h2 {
+    color: #28164e;
+    font-size: 19px;
+    font-weight: 800;
+    margin: 0;
+}
+
+/* ORDER STATUS */
+
+.nx-order-status {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 8px 13px;
+    border-radius: 30px;
+    font-size: 12px;
+    font-weight: 700;
+    background: #f2eff8;
+    color: #716783;
+}
+
+.nx-order-status i {
+    font-size: 7px;
+}
+
+.status-delivered {
+    background: #e8f8ef;
+    color: #16864b;
+}
+
+.status-shipped {
+    background: #eaf1ff;
+    color: #3566c5;
+}
+
+.status-cancelled {
+    background: #fff0f0;
+    color: #d04444;
+}
+
+.status-pending {
+    background: #fff6e5;
+    color: #b87912;
+}
+
+/* ORDER INFORMATION */
+
+.nx-order-info-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 20px;
+    padding: 24px 0;
+}
+
+.nx-order-info-item {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.nx-order-info-item span {
+    color: #958da5;
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 1px;
+}
+
+.nx-order-info-item strong {
+    color: #35264e;
+    font-size: 14px;
+    font-weight: 700;
+}
+
+.nx-order-info-item .nx-order-total {
+    color: #7951dc;
+    font-size: 17px;
+}
+
+.nx-payment-status {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.nx-payment-status i {
+    font-size: 13px;
+}
+
+.payment-paid {
+    color: #16864b !important;
+}
+
+.payment-pending {
+    color: #b87912 !important;
+}
+
+/* ACTION BUTTONS */
+
+.nx-order-actions {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+    padding-top: 20px;
+    border-top: 1px solid #f0ebf8;
+}
+
+.nx-order-actions form {
+    margin: 0;
+}
+
+.nx-view-order,
+.nx-view-invoice,
+.nx-reorder-btn,
+.nx-delete-history-btn {
+    min-height: 40px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 10px 15px;
+    border: 1px solid transparent;
+    border-radius: 10px;
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 700;
+    text-decoration: none;
+    cursor: pointer;
+    transition: 0.25s ease;
+}
+
+.nx-view-order {
+    background: linear-gradient(135deg, #7951dc, #6240bb);
+    color: #fff;
+}
+
+.nx-view-order:hover {
+    background: #5833b2;
+    color: #fff;
+    transform: translateY(-2px);
+}
+
+.nx-view-invoice {
+    background: #f0eaff;
+    color: #7046c8;
+    border-color: #e5dcfa;
+}
+
+.nx-view-invoice:hover {
+    background: #e3d8ff;
+    color: #5733ae;
+}
+
+.nx-reorder-btn {
+    background: #edf5ff;
+    color: #3566c5;
+    border-color: #dceaff;
+}
+
+.nx-reorder-btn:hover {
+    background: #dceaff;
+    transform: translateY(-2px);
+}
+
+.nx-delete-history-btn {
+    background: #fff1f1;
+    color: #d04444;
+    border-color: #ffe0e0;
+}
+
+.nx-delete-history-btn:hover {
+    background: #ffe1e1;
+    color: #b82d2d;
+    transform: translateY(-2px);
+}
+
+/* EMPTY ORDERS */
+
+.nx-orders-empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    min-height: 350px;
+    padding: 45px 20px;
+    background: #fff;
+    border: 1px dashed #dcd0f4;
+    border-radius: 22px;
+}
+
+.nx-orders-empty > i {
+    width: 85px;
+    height: 85px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    background: #f0eaff;
+    color: #7951dc;
+    font-size: 38px;
+    margin-bottom: 20px;
+}
+
+.nx-orders-empty h3 {
+    color: #28164e;
+    font-size: 23px;
+    font-weight: 800;
+    margin-bottom: 10px;
+}
+
+.nx-orders-empty p {
+    max-width: 420px;
+    color: #817990;
+    font-size: 14px;
+    line-height: 1.7;
+    margin-bottom: 22px;
+}
+
+/* RESPONSIVE DESIGN */
+
+@media (max-width: 768px) {
+
+    .nx-orders-page {
+        padding: 40px 15px 60px;
+    }
+
+    .nx-orders-header {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    .nx-order-card {
+        padding: 19px;
+    }
+
+    .nx-order-info-grid {
+        grid-template-columns: repeat(2, 1fr);
+        gap: 22px 15px;
+    }
+
+    .nx-order-actions {
+        align-items: stretch;
+    }
+
+    .nx-order-actions > a,
+    .nx-order-actions > form {
+        flex: 1 1 calc(50% - 10px);
+    }
+
+    .nx-order-actions > form button {
+        width: 100%;
+    }
+}
+
+@media (max-width: 480px) {
+
+    .nx-orders-header h1 {
+        font-size: 30px;
+    }
+
+    .nx-order-card-header {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    .nx-order-info-grid {
+        gap: 20px 10px;
+    }
+
+    .nx-order-actions > a,
+    .nx-order-actions > form {
+        flex: 1 1 100%;
+    }
+
+    .nx-order-actions > a,
+    .nx-order-actions > form button {
+        width: 100%;
+    }
+
+    .nx-orders-continue {
+        width: 100%;
+    }
+}
+
+/* NEXORA - ORDER HISTORY ACTION BUTTONS */
+
+.nx-order-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+}
+
+.nx-order-actions form {
+    display: inline-flex;
+    margin: 0;
+}
+
+.nx-order-actions a,
+.nx-order-actions button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 39px;
+    padding: 9px 15px;
+    border-radius: 10px;
+    font-size: 12px;
+    font-weight: 700;
+    text-decoration: none;
+    cursor: pointer;
+    transition: all 0.25s ease;
+}
+
+.nx-order-actions .nx-view-order {
+    background: linear-gradient(135deg, #7951dc, #6240bb);
+    color: #fff;
+    border: 1px solid transparent;
+}
+
+.nx-order-actions .nx-view-invoice {
+    background: #f0eaff;
+    color: #7046c8;
+    border: 1px solid #e5dcfa;
+}
+
+.nx-order-actions .nx-reorder-btn {
+    background: #edf5ff;
+    color: #3566c5;
+    border: 1px solid #dceaff;
+}
+
+.nx-order-actions .nx-delete-history-btn {
+    background: #fff1f1;
+    color: #d04444;
+    border: 1px solid #ffe0e0;
+}
+
+.nx-order-actions a:hover,
+.nx-order-actions button:hover {
+    transform: translateY(-2px);
+    filter: brightness(0.96);
+}
+
+@media (max-width: 600px) {
+    .nx-order-actions {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+    }
+
+    .nx-order-actions a,
+    .nx-order-actions form,
+    .nx-order-actions form button {
+        width: 100%;
+    }
+}
+
+/* ==========================================
+   NEXORA - MY ORDERS GRADIENT DESIGN
+========================================== */
+
+/* FOUR CORNER GRADIENT BACKGROUND */
+
+.nx-orders-page {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+
+    background:
+        radial-gradient(
+            ellipse at top left,
+            rgba(121, 81, 220, 0.17),
+            transparent 32%
+        ),
+        radial-gradient(
+            ellipse at top right,
+            rgba(103, 76, 210, 0.13),
+            transparent 30%
+        ),
+        radial-gradient(
+            ellipse at bottom left,
+            rgba(147, 112, 219, 0.15),
+            transparent 32%
+        ),
+        radial-gradient(
+            ellipse at bottom right,
+            rgba(98, 64, 187, 0.15),
+            transparent 30%
+        ),
+        #faf8ff;
+}
+
+/* ORDER CARD GRADIENT CORNER GLOW */
+
+.nx-order-card {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    border: 1px solid rgba(121, 81, 220, 0.15);
+    background: rgba(255, 255, 255, 0.96);
+    box-shadow: 0 8px 28px rgba(57, 32, 105, 0.06);
+}
+
+.nx-order-card::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    right: 0;
+    width: 115px;
+    height: 115px;
+    background: radial-gradient(
+        circle at top right,
+        rgba(121, 81, 220, 0.13),
+        transparent 72%
+    );
+    pointer-events: none;
+    z-index: -1;
+}
+
+.nx-order-card::after {
+    content: "";
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    width: 115px;
+    height: 115px;
+    background: radial-gradient(
+        circle at bottom left,
+        rgba(121, 81, 220, 0.11),
+        transparent 72%
+    );
+    pointer-events: none;
+    z-index: -1;
+}
+
+/* ==========================================
+   GRADIENT BUTTONS
+========================================== */
+
+.nx-order-actions .nx-view-order,
+.nx-order-actions .nx-view-invoice,
+.nx-order-actions .nx-reorder-btn,
+.nx-order-actions .nx-delete-history-btn {
+    position: relative;
+    overflow: hidden;
+    border: none;
+    border-radius: 10px;
+    color: #fff;
+    font-weight: 700;
+    box-shadow: 0 4px 12px rgba(72, 43, 140, 0.13);
+    transition:
+        transform 0.25s ease,
+        box-shadow 0.25s ease,
+        filter 0.25s ease;
+}
+
+/* VIEW ORDER */
+
+.nx-order-actions .nx-view-order {
+    background: linear-gradient(
+        135deg,
+        #9270ed 0%,
+        #7951dc 48%,
+        #5835b4 100%
+    );
+}
+
+/* VIEW INVOICE */
+
+.nx-order-actions .nx-view-invoice {
+    background: linear-gradient(
+        135deg,
+        #a58af0 0%,
+        #8060d8 50%,
+        #6845be 100%
+    );
+}
+
+/* REORDER */
+
+.nx-order-actions .nx-reorder-btn {
+    background: linear-gradient(
+        135deg,
+        #7770e8 0%,
+        #6556ce 50%,
+        #493da8 100%
+    );
+}
+
+/* DELETE FROM HISTORY */
+
+.nx-order-actions .nx-delete-history-btn {
+    background: linear-gradient(
+        135deg,
+        #bd79d9 0%,
+        #a456c4 50%,
+        #803b9e 100%
+    );
+}
+
+/* BUTTON HOVER EFFECT */
+
+.nx-order-actions .nx-view-order:hover,
+.nx-order-actions .nx-view-invoice:hover,
+.nx-order-actions .nx-reorder-btn:hover,
+.nx-order-actions .nx-delete-history-btn:hover {
+    color: #fff;
+    transform: translateY(-3px);
+    box-shadow: 0 8px 20px rgba(88, 53, 180, 0.28);
+    filter: brightness(1.08);
+}
+
+/* BUTTON CLICK EFFECT */
+
+.nx-order-actions .nx-view-order:active,
+.nx-order-actions .nx-view-invoice:active,
+.nx-order-actions .nx-reorder-btn:active,
+.nx-order-actions .nx-delete-history-btn:active {
+    transform: translateY(0);
+}
+
+/* ORDER CARD HOVER */
+
+.nx-order-card:hover {
+    border-color: rgba(121, 81, 220, 0.32);
+    box-shadow: 0 14px 35px rgba(83, 52, 150, 0.12);
+    transform: translateY(-3px);
+}
+
+/* MOBILE SUPPORT */
+
+@media (max-width: 600px) {
+    .nx-orders-page {
+        background-size:
+            100% 50%,
+            100% 50%,
+            100% 50%,
+            100% 50%,
+            auto;
+    }
+
+    .nx-order-actions button,
+    .nx-order-actions a {
+        min-height: 43px;
+    }
+}

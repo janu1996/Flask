@@ -595,10 +595,10 @@ def get_customer_order(order_id, user_id):
 # GET CUSTOMER ORDERS - ORDER HISTORY
 # ==============================================
 
+
 def get_customer_orders(user_id):
 
     with DatabaseConnection() as connection:
-
         with connection.cursor(
             dictionary=True,
             buffered=True
@@ -629,6 +629,7 @@ def get_customer_orders(user_id):
                     ON d.ORDERID = o.ORDERID
 
                 WHERE o.USERID = %s
+                  AND COALESCE(o.HISTORY_HIDDEN, FALSE) = FALSE
 
                 GROUP BY
                     o.ORDERID,
@@ -643,6 +644,7 @@ def get_customer_orders(user_id):
             )
 
             return cursor.fetchall()
+
 
 
 # ==============================================
@@ -682,3 +684,51 @@ def get_order_invoice_items(order_id, user_id):
             )
 
             return cursor.fetchall()
+
+
+# ==============================================
+# GET ORDER ITEMS FOR REORDER
+# ==============================================
+
+def get_order_items_for_reorder(order_id, user_id):
+    """Return product IDs and quantities from a visible customer order."""
+    with DatabaseConnection() as connection:
+        with connection.cursor(dictionary=True, buffered=True) as cursor:
+            cursor.execute(
+                """
+                SELECT
+                    d.PRODUCTID AS product_id,
+                    SUM(d.QUANTITY) AS quantity
+                FROM ORDER_DETAILS AS d
+                JOIN ORDERS AS o ON o.ORDERID = d.ORDERID
+                WHERE o.ORDERID = %s
+                  AND o.USERID = %s
+                  AND o.HISTORY_HIDDEN = FALSE
+                GROUP BY d.PRODUCTID
+                """,
+                (order_id, user_id)
+            )
+            return cursor.fetchall()
+
+
+# ==============================================
+# HIDE ORDER FROM CUSTOMER HISTORY
+# ==============================================
+
+def hide_customer_order(order_id, user_id):
+    """Hide an order from this customer's history without deleting it."""
+    with DatabaseConnection() as connection:
+        with connection.cursor() as cursor:
+            cursor.execute(
+                """
+                UPDATE ORDERS
+                SET HISTORY_HIDDEN = TRUE
+                WHERE ORDERID = %s
+                  AND USERID = %s
+                  AND HISTORY_HIDDEN = FALSE
+                """,
+                (order_id, user_id)
+            )
+            hidden = cursor.rowcount == 1
+        connection.commit()
+        return hidden
