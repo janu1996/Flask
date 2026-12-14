@@ -8,52 +8,140 @@
 
     <title>{% block title %}NEXORA{% endblock %}</title>
 
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
-    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Bootstrap -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
+          rel="stylesheet">
 
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <!-- Bootstrap Icons -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css"
+          rel="stylesheet">
+
+    <!-- NEXORA Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Manrope:wght@400;500;600;700;800&display=swap"
+          rel="stylesheet">
+
+    <!-- Main CSS -->
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/style.css') }}">
+
     {% block extra_css %}{% endblock %}
 </head>
 
 <body>
 
+{% set is_admin = session.get("id") and session.get("role") == "ADMIN" %}
+
+<!-- =====================================
+     ADMIN NAVIGATION
+===================================== -->
+
+{% if is_admin %}
+
 <nav class="navbar navbar-expand-lg nx-navbar">
     <div class="container">
 
-        <a class="navbar-brand nx-brand" href="{{ url_for('home') }}">
+        <a class="navbar-brand nx-brand"
+           href="{{ url_for('admin.dashboard') }}">
+
             <span class="nx-brand-icon">
                 <i class="bi bi-bag-heart-fill"></i>
             </span>
+
             NEXORA<span class="nx-brand-period">.</span>
+
+            <span class="nx-admin-label">ADMIN</span>
         </a>
 
-        <button class="navbar-toggler" type="button"
+        <div class="nx-nav-actions">
+
+            <a href="{{ url_for('admin.dashboard') }}"
+               class="btn nx-btn nx-btn-outline">
+                <i class="bi bi-grid me-1"></i>
+                Dashboard
+            </a>
+
+            <a href="{{ url_for('logout') }}"
+               class="btn nx-btn nx-btn-primary">
+                <i class="bi bi-box-arrow-right me-1"></i>
+                Logout
+            </a>
+
+        </div>
+
+    </div>
+</nav>
+
+{% else %}
+
+<!-- =====================================
+     CUSTOMER NAVIGATION
+===================================== -->
+
+<nav class="navbar navbar-expand-lg nx-navbar">
+
+    <div class="container">
+
+        <!-- BRAND -->
+        <a class="navbar-brand nx-brand"
+           href="{{ url_for('home') }}">
+
+            <span class="nx-brand-icon">
+                <i class="bi bi-bag-heart-fill"></i>
+            </span>
+
+            NEXORA<span class="nx-brand-period">.</span>
+
+        </a>
+
+        <!-- MOBILE TOGGLER -->
+        <button class="navbar-toggler"
+                type="button"
                 data-bs-toggle="collapse"
                 data-bs-target="#mainNavbar"
                 aria-controls="mainNavbar"
                 aria-expanded="false"
                 aria-label="Toggle navigation">
+
             <span class="navbar-toggler-icon"></span>
+
         </button>
 
         <div class="collapse navbar-collapse" id="mainNavbar">
 
+            <!-- NAV LINKS -->
             <ul class="navbar-nav mx-auto">
+
                 <li class="nav-item">
-                    <a class="nav-link" href="{{ url_for('home') }}">Home</a>
+                    <a class="nav-link"
+                       href="{{ url_for('home') }}">
+                        Home
+                    </a>
                 </li>
+
                 <li class="nav-item">
-                    <a class="nav-link" href="{{ url_for('products') }}">Categories</a>
+                    <a class="nav-link"
+                       href="{{ url_for('products') }}">
+                        Categories
+                    </a>
                 </li>
+
                 <li class="nav-item">
-                    <a class="nav-link" href="{{ url_for('home') }}#featured">Shop</a>
+                    <a class="nav-link"
+                       href="{{ url_for('home') }}#featured">
+                        Shop
+                    </a>
                 </li>
+
                 <li class="nav-item">
-                    <a class="nav-link" href="{{ url_for('home') }}#about">Our story</a>
+                    <a class="nav-link"
+                       href="{{ url_for('home') }}#about">
+                        Our Story
+                    </a>
                 </li>
+
             </ul>
 
+            <!-- NAV ACTIONS -->
             <div class="nx-nav-actions">
 
                 <!-- SEARCH -->
@@ -65,12 +153,17 @@
                             aria-label="Open search"
                             aria-expanded="false"
                             aria-controls="nxSearchPanel">
+
                         <i class="bi bi-search"></i>
+
                     </button>
 
-                    <div class="nx-search-panel" id="nxSearchPanel" hidden>
+                    <div class="nx-search-panel"
+                         id="nxSearchPanel"
+                         hidden>
 
                         <div class="nx-search-heading">
+
                             <div>
                                 <h5>Find something lovely.</h5>
                                 <p>Search and discover your favourites.</p>
@@ -80,8 +173,11 @@
                                     class="nx-search-close"
                                     id="nxSearchClose"
                                     aria-label="Close search">
+
                                 <i class="bi bi-x-lg"></i>
+
                             </button>
+
                         </div>
 
                         <form action="{{ url_for('products') }}"
@@ -98,207 +194,383 @@
                                    required>
 
                             <button type="submit">Search</button>
+
                         </form>
 
                         <div class="nx-search-section">
-                            <h6><i class="bi bi-fire"></i> Popular Searches</h6>
+
+                            <h6>
+                                <i class="bi bi-fire"></i>
+                                Popular Searches
+                            </h6>
 
                             <div class="nx-search-options">
-                                <a href="{{ url_for('products', search='Headphones') }}">Headphones</a>
-                                <a href="{{ url_for('products', search='Smart Watch') }}">Smart Watches</a>
-                                <a href="{{ url_for('products', search='Dress') }}">Dresses</a>
-                                <a href="{{ url_for('products', search='Shirt') }}">Shirts</a>
+
+                                <a href="{{ url_for('products', search='Headphones') }}">
+                                    Headphones
+                                </a>
+
+                                <a href="{{ url_for('products', search='Smart Watch') }}">
+                                    Smart Watches
+                                </a>
+
+                                <a href="{{ url_for('products', search='Dress') }}">
+                                    Dresses
+                                </a>
+
+                                <a href="{{ url_for('products', search='Shirt') }}">
+                                    Shirts
+                                </a>
+
                             </div>
+
                         </div>
 
                         <div class="nx-search-section">
-                            <h6><i class="bi bi-grid"></i> Browse Categories</h6>
+
+                            <h6>
+                                <i class="bi bi-grid"></i>
+                                Browse Categories
+                            </h6>
 
                             <div class="nx-search-categories">
+
                                 <a href="{{ url_for('products', category='Electronics') }}">
-                                    <span><i class="bi bi-phone"></i></span>
+                                    <span>
+                                        <i class="bi bi-phone"></i>
+                                    </span>
                                     Electronics
                                     <i class="bi bi-arrow-up-right"></i>
                                 </a>
 
                                 <a href="{{ url_for('products', category='Fashion') }}">
-                                    <span><i class="bi bi-person-standing-dress"></i></span>
+                                    <span>
+                                        <i class="bi bi-person-standing-dress"></i>
+                                    </span>
                                     Fashion
                                     <i class="bi bi-arrow-up-right"></i>
                                 </a>
 
                                 <a href="{{ url_for('products', category='Home & Living') }}">
-                                    <span><i class="bi bi-house-heart"></i></span>
+                                    <span>
+                                        <i class="bi bi-house-heart"></i>
+                                    </span>
                                     Home & Living
                                     <i class="bi bi-arrow-up-right"></i>
                                 </a>
 
                                 <a href="{{ url_for('products', category='Accessories') }}">
-                                    <span><i class="bi bi-watch"></i></span>
+                                    <span>
+                                        <i class="bi bi-watch"></i>
+                                    </span>
                                     Accessories
                                     <i class="bi bi-arrow-up-right"></i>
                                 </a>
+
                             </div>
+
                         </div>
 
                     </div>
+
                 </div>
 
                 <!-- WISHLIST -->
                 <a href="{{ url_for('view_wishlist') }}"
                    class="nx-icon-link nx-wishlist-link"
                    aria-label="Wishlist">
+
                     <i class="bi bi-heart"></i>
-                    <span class="nx-cart-count">{{ wishlist_count }}</span>
+
+                    <span class="nx-cart-count">
+                        {{ wishlist_count|default(0) }}
+                    </span>
+
                 </a>
 
                 <!-- CART -->
                 <a href="{{ url_for('view_cart') }}"
                    class="nx-cart-link"
                    aria-label="Shopping cart">
+
                     <i class="bi bi-bag"></i>
-                    <span class="nx-cart-count">{{ cart_count }}</span>
+
+                    <span class="nx-cart-count">
+                        {{ cart_count|default(0) }}
+                    </span>
+
                 </a>
 
-                <!-- LOGIN / LOGOUT -->
-{% if session.get('id') %}
+                <!-- AUTHENTICATION -->
+                {% if session.get('id') %}
 
-    <!-- MY ORDERS -->
-    <a href="{{ url_for('order_history') }}"
-       class="btn nx-btn nx-btn-outline">
-        <i class="bi bi-box-seam me-1"></i>
-        My Orders
-    </a>
+                    <a href="{{ url_for('order_history') }}"
+                       class="btn nx-btn nx-btn-outline">
 
-    <a href="{{ url_for('logout') }}"
-       class="btn nx-btn nx-btn-outline">
-        Logout
-    </a>
+                        <i class="bi bi-box-seam me-1"></i>
+                        My Orders
 
-{% else %}
+                    </a>
 
-    <a href="{{ url_for('login') }}"
-       class="btn nx-btn nx-btn-outline">
-        Login
-    </a>
+                    <a href="{{ url_for('logout') }}"
+                       class="btn nx-btn nx-btn-outline">
 
-    <a href="{{ url_for('register') }}"
-       class="btn nx-btn nx-btn-primary">
-        Join NEXORA
-        <i class="bi bi-arrow-up-right"></i>
-    </a>
+                        Logout
 
-{% endif %}
+                    </a>
+
+                {% else %}
+
+                    <a href="{{ url_for('login') }}"
+                       class="btn nx-btn nx-btn-outline">
+
+                        Login
+
+                    </a>
+
+                    <a href="{{ url_for('register') }}"
+                       class="btn nx-btn nx-btn-primary">
+
+                        Join NEXORA
+                        <i class="bi bi-arrow-up-right"></i>
+
+                    </a>
+
+                {% endif %}
+
             </div>
+
         </div>
+
     </div>
+
 </nav>
 
-<!-- FLASH MESSAGES -->
+{% endif %}
+
+
+<!-- =====================================
+     FLASH MESSAGES
+===================================== -->
+
 {% with messages = get_flashed_messages(with_categories=true) %}
+
     {% if messages %}
+
         <div class="container nx-flash-area">
+
             {% for category, message in messages %}
-                <div class="alert alert-{{ category }} alert-dismissible fade show shadow-sm" role="alert">
+
+                <div class="alert alert-{{ category }} alert-dismissible fade show shadow-sm"
+                     role="alert">
+
                     {{ message }}
-                    <button type="button" class="btn-close"
+
+                    <button type="button"
+                            class="btn-close"
                             data-bs-dismiss="alert"
-                            aria-label="Close"></button>
+                            aria-label="Close">
+                    </button>
+
                 </div>
+
             {% endfor %}
+
         </div>
+
     {% endif %}
+
 {% endwith %}
+
+
+<!-- =====================================
+     MAIN CONTENT
+===================================== -->
 
 {% block content %}{% endblock %}
 
-<!-- FOOTER -->
+
+<!-- =====================================
+     NEXORA FOOTER
+===================================== -->
+
+{% if not is_admin %}
+
 <footer class="nx-footer">
+
     <div class="container">
+
         <div class="row gy-4">
 
             <div class="col-lg-5">
+
                 <a class="navbar-brand nx-brand nx-footer-brand"
                    href="{{ url_for('home') }}">
+
                     <span class="nx-brand-icon">
                         <i class="bi bi-bag-heart-fill"></i>
                     </span>
+
                     NEXORA<span class="nx-brand-period">.</span>
+
                 </a>
 
                 <p class="nx-footer-intro">
-                    Find the things that make everyday life a little more special.
-                    Thoughtful picks, fresh discoveries and a better way to shop.
+
+                    Find the things that make everyday life
+                    a little more special.
+
+                    Thoughtful picks, fresh discoveries
+                    and a better way to shop.
+
                 </p>
 
                 <div class="nx-socials">
-                    <a href="#" aria-label="Instagram"><i class="bi bi-instagram"></i></a>
-                    <a href="#" aria-label="Facebook"><i class="bi bi-facebook"></i></a>
-                    <a href="#" aria-label="X"><i class="bi bi-twitter-x"></i></a>
-                    <a href="#" aria-label="YouTube"><i class="bi bi-youtube"></i></a>
+
+                    <a href="#" aria-label="Instagram">
+                        <i class="bi bi-instagram"></i>
+                    </a>
+
+                    <a href="#" aria-label="Facebook">
+                        <i class="bi bi-facebook"></i>
+                    </a>
+
+                    <a href="#" aria-label="X">
+                        <i class="bi bi-twitter-x"></i>
+                    </a>
+
+                    <a href="#" aria-label="YouTube">
+                        <i class="bi bi-youtube"></i>
+                    </a>
+
                 </div>
+
             </div>
 
             <div class="col-6 col-lg-2">
+
                 <h6>Discover</h6>
+
                 <a href="{{ url_for('home') }}">Home</a>
-                <a href="{{ url_for('home') }}#categories">Categories</a>
-                <a href="{{ url_for('home') }}#featured">Shop products</a>
+
+                <a href="{{ url_for('home') }}#categories">
+                    Categories
+                </a>
+
+                <a href="{{ url_for('home') }}#featured">
+                    Shop products
+                </a>
+
             </div>
 
             <div class="col-6 col-lg-2">
-                <h6>Your account</h6>
+
+                <h6>Your Account</h6>
+
                 <a href="{{ url_for('login') }}">Login</a>
+
                 <a href="{{ url_for('register') }}">Register</a>
-                <a href="{{ url_for('view_cart') }}">Shopping bag</a>
+
+                <a href="{{ url_for('view_cart') }}">
+                    Shopping bag
+                </a>
+
+                {% if session.get('id') %}
+                    <a href="{{ url_for('order_history') }}">
+                        My Orders
+                    </a>
+                {% endif %}
+
             </div>
 
             <div class="col-lg-3">
+
                 <h6>Need a hand?</h6>
+
                 <p class="nx-footer-intro">
-                    We're here to make your shopping experience simple and enjoyable.
+                    We're here to make your shopping experience
+                    simple and enjoyable.
                 </p>
-                <a class="nx-footer-mail" href="mailto:hello@nexora.example">
+
+                <a class="nx-footer-mail"
+                   href="mailto:hello@nexora.example">
+
                     hello@nexora.example
+
                 </a>
+
             </div>
 
         </div>
 
         <div class="nx-footer-bottom">
-            <span>© 2026 NEXORA. All rights reserved.</span>
+
+            <span>
+                © 2026 NEXORA. All rights reserved.
+            </span>
+
             <span>
                 Thoughtful finds for everyday life
                 <i class="bi bi-heart-fill"></i>
             </span>
+
         </div>
+
     </div>
+
 </footer>
 
+{% endif %}
+
+
+<!-- BOOTSTRAP JS -->
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 
+
+<!-- NEXORA SEARCH SCRIPT -->
 <script>
 document.addEventListener("DOMContentLoaded", function () {
 
-    const searchToggle = document.getElementById("nxSearchToggle");
-    const searchPanel = document.getElementById("nxSearchPanel");
-    const searchInput = document.getElementById("nxSearchInput");
-    const searchClose = document.getElementById("nxSearchClose");
+    const searchToggle =
+        document.getElementById("nxSearchToggle");
+
+    const searchPanel =
+        document.getElementById("nxSearchPanel");
+
+    const searchInput =
+        document.getElementById("nxSearchInput");
+
+    const searchClose =
+        document.getElementById("nxSearchClose");
 
     if (!searchToggle || !searchPanel) return;
 
     function openSearch() {
+
         searchPanel.hidden = false;
-        searchToggle.setAttribute("aria-expanded", "true");
-        if (searchInput) searchInput.focus();
+
+        searchToggle.setAttribute(
+            "aria-expanded",
+            "true"
+        );
+
+        if (searchInput) {
+            searchInput.focus();
+        }
     }
 
     function closeSearch() {
+
         searchPanel.hidden = true;
-        searchToggle.setAttribute("aria-expanded", "false");
+
+        searchToggle.setAttribute(
+            "aria-expanded",
+            "false"
+        );
     }
 
     searchToggle.addEventListener("click", function (event) {
+
         event.stopPropagation();
 
         if (searchPanel.hidden) {
@@ -306,6 +578,7 @@ document.addEventListener("DOMContentLoaded", function () {
         } else {
             closeSearch();
         }
+
     });
 
     searchPanel.addEventListener("click", function (event) {
@@ -317,6 +590,7 @@ document.addEventListener("DOMContentLoaded", function () {
     }
 
     document.addEventListener("click", function (event) {
+
         if (
             !searchPanel.hidden &&
             !searchPanel.contains(event.target) &&
@@ -324,13 +598,22 @@ document.addEventListener("DOMContentLoaded", function () {
         ) {
             closeSearch();
         }
+
     });
 
     document.addEventListener("keydown", function (event) {
-        if (event.key === "Escape" && !searchPanel.hidden) {
+
+        if (
+            event.key === "Escape" &&
+            !searchPanel.hidden
+        ) {
+
             closeSearch();
+
             searchToggle.focus();
+
         }
+
     });
 
 });
