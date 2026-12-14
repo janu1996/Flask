@@ -513,102 +513,96 @@ def login():
     if request.method == "GET":
         return render_template("login.html")
 
-    email = request.form.get(
-        "email",
-        ""
-    ).strip().lower()
-
-    password = request.form.get(
-        "password",
-        ""
-    )
+    email = request.form.get("email", "").strip().lower()
+    password = request.form.get("password", "").encode("utf-8")
 
     if not email or not password:
+        flash("Please enter your email and password.", "warning")
+        return redirect(url_for("login"))
 
-        flash(
-            "Please enter your email and password.",
-            "warning"
-        )
-
+    if len(password) > 72:
+        flash("Incorrect email or password.", "danger")
         return redirect(url_for("login"))
 
     try:
-
         user = AuthQueries.getUserData(email)
 
-        if not user:
+    except Error:
+        app.logger.exception("Could not look up user")
+        flash("Login is temporarily unavailable.", "danger")
+        return redirect(url_for("login"))
 
-            flash(
-                "Invalid email or password.",
-                "danger"
-            )
+    if not user:
+        flash("Incorrect email or password.", "danger")
+        return redirect(url_for("login"))
 
-            return redirect(url_for("login"))
+    if not user["is_active"]:
+        flash("This account is inactive.", "danger")
+        return redirect(url_for("login"))
 
-        if not user["is_active"]:
-
-            flash(
-                "Your account is currently inactive.",
-                "danger"
-            )
-
-            return redirect(url_for("login"))
-
-        if not user["is_verified"]:
-
-            session["pending_user_id"] = user["userid"]
-            session["pending_email"] = user["email"]
-
-            flash(
-                "Please verify your email before logging in.",
-                "warning"
-            )
-
-            return redirect(url_for("verify"))
-
-        password_valid = bcrypt.checkpw(
-            password.encode("utf-8"),
-            user["hashpassword"].encode("utf-8")
-        )
-
-        if not password_valid:
-
-            flash(
-                "Invalid email or password.",
-                "danger"
-            )
-
-            return redirect(url_for("login"))
+    if not user["is_verified"]:
 
         session.clear()
 
-        session["id"] = user["userid"]
-        session["username"] = user["username"]
-        session["email"] = user["email"]
-        session["role"] = user["role"]
+        session["pending_user_id"] = user["userid"]
+        session["pending_email"] = user["email"]
 
-        if request.form.get("remember") == "on":
-            session.permanent = True
-
-        flash(
-            f"Welcome back, {user['username']}!",
-            "success"
-        )
-
-        return redirect(url_for("products"))
-
-    except Error:
-
-        app.logger.exception(
-            "Login database error"
-        )
+        if user["role"].upper() == "USER":
+            send_registration_code(
+                user["userid"],
+                user["email"]
+            )
 
         flash(
-            "Something went wrong during login.",
-            "danger"
+            "Please verify your email before logging in.",
+            "warning"
         )
 
+        return redirect(url_for("verify"))
+
+    stored_hash = user["hashpassword"]
+
+    if isinstance(stored_hash, str):
+        stored_hash = stored_hash.encode("ascii")
+
+    try:
+        password_valid = bcrypt.checkpw(
+            password,
+            stored_hash
+        )
+    except (ValueError, TypeError):
+        password_valid = False
+
+    if not password_valid:
+        flash("Incorrect email or password.", "danger")
         return redirect(url_for("login"))
+
+    role = user["role"].upper()
+
+    # CLEAR OLD SESSION
+    session.clear()
+
+    # CREATE NEW SESSION
+    session["id"] = user["userid"]
+    session["name"] = user["username"]
+    session["username"] = user["username"]
+    session["email"] = user["email"]
+    session["role"] = role
+
+    # REMEMBER ME
+    if request.form.get("remember") == "on":
+        session.permanent = True
+
+    flash(
+        f"Welcome back, {user['username']}!",
+        "success"
+    )
+
+    # ROLE-BASED REDIRECTION
+    if role == "ADMIN":
+        return redirect(url_for("admin.dashboard"))
+
+    return redirect(url_for("products"))
 
 
 # ==================================================
