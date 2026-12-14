@@ -6889,3 +6889,488 @@ section.py-5:has(.row.g-4.align-items-center.bg-white) .col-md-7 a.btn-outline-d
         min-height: 43px;
     }
 }
+
+
+/* ==========================================
+   NEXORA - ADMIN DASHBOARD
+   Purple Gradient Design
+========================================== */
+
+.nx-admin-page {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    min-height: 80vh;
+    padding: 55px 20px 80px;
+
+    background:
+        radial-gradient(
+            ellipse at top left,
+            rgba(121, 81, 220, 0.16),
+            transparent 32%
+        ),
+        radial-gradient(
+            ellipse at top right,
+            rgba(88, 53, 180, 0.13),
+            transparent 32%
+        ),
+        radial-gradient(
+            ellipse at bottom left,
+            rgba(103, 76, 210, 0.14),
+            transparent 32%
+        ),
+        radial-gradient(
+            ellipse at bottom right,
+            rgba(65, 43, 145, 0.13),
+            transparent 32%
+        ),
+        #faf8ff;
+}
+
+.nx-admin-container {
+    width: 100%;
+    max-width: 1120px;
+    margin: 0 auto;
+}
+
+/* PAGE HEADER */
+
+.nx-admin-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+    margin-bottom: 35px;
+}
+
+.nx-admin-eyebrow {
+    display: inline-block;
+    color: #7951dc;
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 2px;
+    margin-bottom: 10px;
+}
+
+.nx-admin-header h1 {
+    color: #28164e;
+    font-size: clamp(30px, 5vw, 40px);
+    font-weight: 800;
+    margin: 0 0 10px;
+}
+
+.nx-admin-header p {
+    color: #77718a;
+    font-size: 14px;
+    margin: 0;
+    line-height: 1.7;
+}
+
+.nx-admin-header-icon {
+    width: 65px;
+    height: 65px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 19px;
+    color: #fff;
+    font-size: 27px;
+    background: linear-gradient(
+        135deg,
+        #9270ed,
+        #7951dc,
+        #5835b4
+    );
+    box-shadow: 0 9px 22px rgba(88, 53, 180, 0.23);
+}
+
+/* DASHBOARD GRID */
+
+.nx-admin-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 25px;
+}
+
+/* CARDS */
+
+.nx-admin-card {
+    position: relative;
+    overflow: hidden;
+    padding: 27px;
+    border: 1px solid rgba(121, 81, 220, 0.14);
+    border-radius: 20px;
+    background: rgba(255, 255, 255, 0.94);
+    box-shadow: 0 9px 30px rgba(57, 32, 105, 0.055);
+    transition: 0.25s ease;
+}
+
+.nx-admin-card::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    right: 0;
+    width: 130px;
+    height: 130px;
+    background: radial-gradient(
+        circle at top right,
+        rgba(121, 81, 220, 0.12),
+        transparent 72%
+    );
+    pointer-events: none;
+}
+
+.nx-admin-card:hover {
+    transform: translateY(-3px);
+    border-color: rgba(121, 81, 220, 0.3);
+    box-shadow: 0 15px 35px rgba(57, 32, 105, 0.10);
+}
+
+/* CARD HEADING */
+
+.nx-admin-card-heading {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 15px;
+    margin-bottom: 25px;
+}
+
+.nx-admin-card-icon {
+    flex-shrink: 0;
+    width: 49px;
+    height: 49px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 14px;
+    color: #fff;
+    font-size: 21px;
+    background: linear-gradient(
+        135deg,
+        #9270ed,
+        #7951dc,
+        #5835b4
+    );
+    box-shadow: 0 6px 15px rgba(88, 53, 180, 0.18);
+}
+
+.nx-profile-icon {
+    background: linear-gradient(
+        135deg,
+        #7770e8,
+        #6556ce,
+        #493da8
+    );
+}
+
+.nx-admin-card-heading h2 {
+    color: #28164e;
+    font-size: 19px;
+    font-weight: 800;
+    margin: 0 0 5px;
+}
+
+.nx-admin-card-heading p {
+    color: #938ba5;
+    font-size: 12px;
+    margin: 0;
+}
+
+/* FORM */
+
+.nx-admin-form-group {
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+    margin-bottom: 20px;
+}
+
+.nx-admin-form-group label {
+    color: #392957;
+    font-size: 13px;
+    font-weight: 700;
+}
+
+.nx-admin-input {
+    width: 100%;
+    min-height: 46px;
+    padding: 11px 14px;
+    color: #28164e;
+    background: #fcfbff;
+    border: 1px solid #e7e0f4;
+    border-radius: 11px;
+    outline: none;
+    font-family: inherit;
+    font-size: 13px;
+    transition: 0.25s ease;
+}
+
+.nx-admin-input::placeholder {
+    color: #aaa2b9;
+}
+
+.nx-admin-input:focus {
+    background: #fff;
+    border-color: #7951dc;
+    box-shadow: 0 0 0 4px rgba(121, 81, 220, 0.10);
+}
+
+/* PRIMARY BUTTON */
+
+.nx-admin-primary-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 9px;
+    min-height: 44px;
+    padding: 11px 20px;
+    border: none;
+    border-radius: 11px;
+    color: #fff;
+    background: linear-gradient(
+        135deg,
+        #9270ed,
+        #7951dc,
+        #5835b4
+    );
+    box-shadow: 0 6px 16px rgba(88, 53, 180, 0.20);
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: 0.25s ease;
+}
+
+.nx-admin-primary-btn:hover {
+    color: #fff;
+    transform: translateY(-2px);
+    box-shadow: 0 10px 22px rgba(88, 53, 180, 0.29);
+    filter: brightness(1.06);
+}
+
+.nx-admin-primary-btn:active {
+    transform: translateY(0);
+}
+
+/* EXISTING CATEGORIES */
+
+.nx-admin-existing {
+    margin-top: 32px;
+    padding-top: 22px;
+    border-top: 1px solid #f0ebf8;
+}
+
+.nx-admin-section-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 15px;
+}
+
+.nx-admin-section-heading h3 {
+    color: #392957;
+    font-size: 14px;
+    font-weight: 800;
+    margin: 0;
+}
+
+.nx-admin-count {
+    min-width: 27px;
+    height: 27px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 9px;
+    color: #7046c8;
+    background: #f0eaff;
+    font-size: 12px;
+    font-weight: 800;
+}
+
+.nx-admin-category-list {
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+    max-height: 230px;
+    overflow-y: auto;
+}
+
+.nx-admin-category-item {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    padding: 12px;
+    border: 1px solid #eee8fa;
+    border-radius: 11px;
+    background: #fcfbff;
+    transition: 0.2s ease;
+}
+
+.nx-admin-category-item:hover {
+    border-color: #d9ccf5;
+    background: #f7f3ff;
+}
+
+.nx-category-icon {
+    width: 32px;
+    height: 32px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 9px;
+    background: #f0eaff;
+    color: #7951dc;
+}
+
+.nx-category-name {
+    flex: 1;
+    color: #392957;
+    font-size: 13px;
+    font-weight: 700;
+}
+
+.nx-category-check {
+    color: #7951dc;
+    font-size: 14px;
+}
+
+/* ADMIN EMAIL */
+
+.nx-admin-email {
+    display: flex;
+    align-items: center;
+    gap: 13px;
+    padding: 14px;
+    margin-bottom: 24px;
+    border: 1px solid #eee8fa;
+    border-radius: 12px;
+    background: #faf8ff;
+}
+
+.nx-admin-email-icon {
+    width: 38px;
+    height: 38px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 10px;
+    background: #f0eaff;
+    color: #7951dc;
+}
+
+.nx-admin-email small {
+    display: block;
+    color: #938ba5;
+    font-size: 9px;
+    font-weight: 800;
+    letter-spacing: 1px;
+    margin-bottom: 4px;
+}
+
+.nx-admin-email strong {
+    display: block;
+    color: #392957;
+    font-size: 12px;
+    overflow-wrap: anywhere;
+}
+
+/* EMPTY STATE */
+
+.nx-admin-empty {
+    padding: 25px 15px;
+    text-align: center;
+    border: 1px dashed #ded3f2;
+    border-radius: 12px;
+    background: #fcfbff;
+}
+
+.nx-admin-empty i {
+    color: #7951dc;
+    font-size: 27px;
+}
+
+.nx-admin-empty p {
+    color: #938ba5;
+    font-size: 12px;
+    margin: 8px 0 0;
+}
+
+/* FLASH ALERTS */
+
+.nx-admin-alert {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 15px;
+    padding: 13px 16px;
+    margin-bottom: 20px;
+    border-radius: 11px;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.nx-alert-success {
+    color: #187747;
+    background: #e9f8ef;
+    border: 1px solid #c9efd8;
+}
+
+.nx-alert-danger,
+.nx-alert-error {
+    color: #b83232;
+    background: #fff0f0;
+    border: 1px solid #ffdada;
+}
+
+.nx-alert-warning {
+    color: #95620c;
+    background: #fff7e7;
+    border: 1px solid #f4e4bd;
+}
+
+.nx-alert-info {
+    color: #3566c5;
+    background: #edf4ff;
+    border: 1px solid #dceaff;
+}
+
+.nx-alert-close {
+    border: none;
+    background: transparent;
+    color: inherit;
+    font-size: 22px;
+    cursor: pointer;
+}
+
+/* RESPONSIVE */
+
+@media (max-width: 850px) {
+    .nx-admin-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media (max-width: 600px) {
+    .nx-admin-page {
+        padding: 35px 14px 55px;
+    }
+
+    .nx-admin-header {
+        align-items: flex-start;
+    }
+
+    .nx-admin-header-icon {
+        width: 49px;
+        height: 49px;
+        font-size: 21px;
+    }
+
+    .nx-admin-card {
+        padding: 20px;
+    }
+
+    .nx-admin-primary-btn {
+        width: 100%;
+    }
+}

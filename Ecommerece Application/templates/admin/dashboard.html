@@ -1,0 +1,248 @@
+
+{% extends "base.html" %}
+
+{% block title %}Admin Dashboard | NEXORA{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet"
+      href="{{ url_for('static', filename='css/admin.css') }}">
+{% endblock %}
+
+{% block content %}
+
+<main class="nx-admin-page">
+
+    <div class="nx-admin-container">
+
+        <!-- PAGE HEADER -->
+        <section class="nx-admin-header">
+
+            <div>
+                <span class="nx-admin-eyebrow">
+                    NEXORA ADMIN PANEL
+                </span>
+
+                <h1>Admin Dashboard</h1>
+
+                <p>
+                    Manage your store categories and administrator profile.
+                </p>
+            </div>
+
+            <div class="nx-admin-header-icon">
+                <i class="bi bi-grid-1x2-fill"></i>
+            </div>
+
+        </section>
+
+        <!-- FLASH MESSAGES -->
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                    <div class="nx-admin-alert nx-alert-{{ category }}">
+                        <span>{{ message }}</span>
+                        <button type="button"
+                                class="nx-alert-close"
+                                onclick="this.parentElement.remove()">
+                            &times;
+                        </button>
+                    </div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+
+        <!-- DASHBOARD CONTENT -->
+        <div class="nx-admin-grid">
+
+            <!-- ADD CATEGORY -->
+            <section class="nx-admin-card">
+
+                <div class="nx-admin-card-heading">
+
+                    <div class="nx-admin-card-icon">
+                        <i class="bi bi-tags-fill"></i>
+                    </div>
+
+                    <div>
+                        <h2>Add Category</h2>
+                        <p>Create a new product category.</p>
+                    </div>
+
+                </div>
+
+                <form method="POST"
+                      action="{{ url_for('admin.add_category') }}">
+
+                    <input type="hidden"
+                           name="csrf_token"
+                           value="{{ csrf_token }}">
+
+                    <div class="nx-admin-form-group">
+
+                        <label for="category-name">
+                            Category Name
+                        </label>
+
+                        <input
+                            id="category-name"
+                            name="category_name"
+                            type="text"
+                            class="nx-admin-input"
+                            placeholder="Example: Accessories"
+                            maxlength="50"
+                            required
+                        >
+
+                    </div>
+
+                    <button type="submit"
+                            class="nx-admin-primary-btn">
+
+                        <i class="bi bi-plus-circle"></i>
+                        Add Category
+
+                    </button>
+
+                </form>
+
+                <!-- EXISTING CATEGORIES -->
+                <div class="nx-admin-existing">
+
+                    <div class="nx-admin-section-heading">
+                        <h3>Existing Categories</h3>
+
+                        <span class="nx-admin-count">
+                            {{ categories|length }}
+                        </span>
+                    </div>
+
+                    {% if categories %}
+
+                        <div class="nx-admin-category-list">
+
+                            {% for category in categories %}
+
+                                <div class="nx-admin-category-item">
+
+                                    <span class="nx-category-icon">
+                                        <i class="bi bi-tag-fill"></i>
+                                    </span>
+
+                                    <span class="nx-category-name">
+                                        {{ category.name }}
+                                    </span>
+
+                                    <i class="bi bi-check-circle-fill
+                                              nx-category-check"></i>
+
+                                </div>
+
+                            {% endfor %}
+
+                        </div>
+
+                    {% else %}
+
+                        <div class="nx-admin-empty">
+                            <i class="bi bi-tags"></i>
+                            <p>No categories added yet.</p>
+                        </div>
+
+                    {% endif %}
+
+                </div>
+
+            </section>
+
+            <!-- UPDATE PROFILE -->
+            <section class="nx-admin-card">
+
+                <div class="nx-admin-card-heading">
+
+                    <div class="nx-admin-card-icon nx-profile-icon">
+                        <i class="bi bi-person-fill-gear"></i>
+                    </div>
+
+                    <div>
+                        <h2>Admin Profile</h2>
+                        <p>Manage your administrator details.</p>
+                    </div>
+
+                </div>
+
+                <div class="nx-admin-email">
+
+                    <span class="nx-admin-email-icon">
+                        <i class="bi bi-envelope-fill"></i>
+                    </span>
+
+                    <div>
+                        <small>REGISTERED EMAIL</small>
+                        <strong>{{ profile.email }}</strong>
+                    </div>
+
+                </div>
+
+                <form method="POST"
+                      action="{{ url_for('admin.update_profile') }}">
+
+                    <input type="hidden"
+                           name="csrf_token"
+                           value="{{ csrf_token }}">
+
+                    <div class="nx-admin-form-group">
+
+                        <label for="admin-name">
+                            Full Name
+                        </label>
+
+                        <input
+                            id="admin-name"
+                            name="name"
+                            type="text"
+                            class="nx-admin-input"
+                            value="{{ profile.name }}"
+                            placeholder="Enter your name"
+                            maxlength="50"
+                            required
+                        >
+
+                    </div>
+
+                    <div class="nx-admin-form-group">
+
+                        <label for="admin-phone">
+                            Phone Number
+                        </label>
+
+                        <input
+                            id="admin-phone"
+                            name="phone"
+                            type="tel"
+                            class="nx-admin-input"
+                            value="{{ profile.phone or '' }}"
+                            placeholder="Enter phone number"
+                            maxlength="20"
+                        >
+
+                    </div>
+
+                    <button type="submit"
+                            class="nx-admin-primary-btn">
+
+                        <i class="bi bi-save2"></i>
+                        Save Profile
+
+                    </button>
+
+                </form>
+
+            </section>
+
+        </div>
+
+    </div>
+
+</main>
+
+{% endblock %}
