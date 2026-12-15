@@ -34,9 +34,6 @@ def require_admin():
             ):
                 abort(400,
                       description ="Reload the dashboard and try again")
-
-        
-        
 @admin.get("/")
 def dashboard():
     if "admin_csrf" not in session:
@@ -45,7 +42,55 @@ def dashboard():
         with connection.cursor(dictionary=True) as cursor:
             cursor.execute(
             "SELECT NAME as name from categories order by name")
+            categories = cursor.fetchall()
     return render_template(
-        "admin/dashboard.html",profile = g.admin_user,
+        "admin/dashboard.html",
+        profile = g.admin_user,
         csrf_token = session["admin_csrf"],
-        categories=categories,)  
+        categories=categories,)        
+
+@admin.post("/categories")
+def add_category():
+    name = request.form.get("category_name","").strip()
+    if not name or len(name) > 50:
+        flash("Enter a category name upto 50 characters","warning")
+        return redirect(url_for("admin.dashboard"))
+    try:
+        with DatabaseConnection() as connection:
+            with connection.cursor() as cursor:
+                cursor.execute(
+                    """INSERT INTO CATEGORIES (NAME) VALUES (%s)""",
+                    (name,),
+                )
+            connection.commit()
+    except IntegrityError as error:
+        if error.errno!= errorcode.ER_DUP_ENTRY:
+            raise 
+        flash("That category already exists.","warning")
+    else:
+        flash(f"Category added : {name}","success")
+    return redirect(url_for("admin.dashboard"))
+
+@admin.post('/profile')
+def update_profile(): 
+    name = request.form.get("name","").strip()
+    phone = request.form.get("phone","").strip()
+    if not name or len(name) > 50 or len(phone)>20:
+        flash("Enter a name upto 50 characters and phoneupto 20",
+              "warning")
+        return redirect(url_for("admin.dashboard"))
+    with DatabaseConnection() as connection:
+        with connection.cursor() as cursor:
+            cursor.execute(
+                """UPDATE USERS SET USERNAME=%s,PHONE=%s
+                WHERE USERID = %s AND ROLE = 'ADMIN' 
+                AND IS_ACTIVE=TRUE AND IS_VERIFIED=TRUE""",
+                (name,phone or None,g.admin_user["id"]),
+            )
+        connection.commit()
+    session["name"] = name
+    flash("Profile Updated.","success")
+    return redirect(url_for("admin.dashboard"))
+
+
+    
