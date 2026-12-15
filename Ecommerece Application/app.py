@@ -54,11 +54,11 @@ from utils import (
 # ==================================================
 
 load_dotenv(Path(__file__).with_name(".env"))
-
+from admin import admin
 app = Flask(__name__)
 
 app.register_blueprint(checkout)
-
+app.register_blueprint(admin)
 app.secret_key = os.getenv("SECRET_KEY")
 
 if not app.secret_key:
