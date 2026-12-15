@@ -355,12 +355,9 @@ def get_product_categories():
 
             cursor.execute(
                 """
-                SELECT DISTINCT TRIM(CATEGORY) AS category
-                FROM PRODUCTS
-                WHERE IS_ACTIVE = TRUE
-                AND CATEGORY IS NOT NULL
-                AND TRIM(CATEGORY) <> ''
-                ORDER BY category
+                SELECT NAME AS category
+                FROM CATEGORIES
+                ORDER BY NAME
                 """
             )
 
